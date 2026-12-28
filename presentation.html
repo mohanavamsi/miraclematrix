@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Introduction to RAG and MCP — Mohana Vamsi Chidipilli</title>
+<meta name="author" content="Mohana Vamsi Chidipilli" />
+<meta name="description" content="Student presentation on LLMs, Retrieval-Augmented Generation (RAG), Model Context Protocol (MCP), and Vibe Coding — Miracle Software Systems." />
+<style>
+  :root {
+    --bg-navy: #0a1220;
+    --bg-navy-2: #0f1b2e;
+    --bg-card: rgba(20, 33, 54, 0.88);
+    --bg-card-solid: #142136;
+    --bg-card-deep: #0d1626;
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --border-amber: rgba(245, 158, 11, 0.42);
+    --border-teal: rgba(45, 212, 191, 0.42);
+    --border-rose: rgba(244, 63, 94, 0.42);
+    --teal-div: #0d4f4c;
+    --teal-bright: #2dd4bf;
+    --teal-mid: #14b8a6;
+    --amber: #f59e0b;
+    --amber-light: #fbbf24;
+    --rose: #fb7185;
+    --rose-deep: #f43f5e;
+    --text-main: #f8fafc;
+    --text-body: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --cream: #f5f3ec;
+    --cream-ink: #0f1b2e;
+    --font-sans: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  @page {
+    size: 13.333333in 7.5in;
+    margin: 0;
+  }
+
+  html, body {
+    background: #060b14;
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ── Screen presentation player ──────────────────────────── */
+  @media screen {
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 16px 16px 64px;
+    }
+    .deck {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255,255,255,0.08);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .slide {
+      display: none !important;
+      position: absolute;
+      inset: 0;
+    }
+    .slide.active {
+      display: flex !important;
+      animation: fadeSlide 0.28s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .hud {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 6px 14px;
+      border-radius: 999px;
+      z-index: 999;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .hud button {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #f8fafc;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+    .hud button:hover { background: rgba(245, 158, 11, 0.22); border-color: var(--amber); }
+    .hud .counter { font-family: var(--font-mono); font-size: 12px; min-width: 58px; text-align: center; color: var(--amber-light); }
+    .progress-bar {
+      position: fixed;
+      bottom: 0; left: 0; height: 3px;
+      background: linear-gradient(90deg, var(--teal-bright), var(--amber));
+      transition: width 0.25s ease;
+      z-index: 1000;
+    }
+    body.overview {
+      overflow: auto;
+      display: block;
+      padding: 28px 28px 80px;
+    }
+    body.overview .deck {
+      transform: none !important;
+      width: auto; height: auto;
+      box-shadow: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      overflow: visible;
+    }
+    body.overview .slide {
+      display: flex !important;
+      position: relative;
+      zoom: 0.26;
+      border-radius: 16px;
+      cursor: pointer;
+      outline: 4px solid rgba(148,163,184,0.2);
+    }
+    body.overview .slide:hover { outline-color: var(--amber); }
+  }
+
+  /* ── Print / PDF mode ────────────────────────────────────── */
+  @media print {
+    html, body {
+      width: 1280px !important;
+      height: auto !important;
+      display: block !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #0a1220 !important;
+    }
+    .hud, .progress-bar { display: none !important; }
+    .deck {
+      display: block !important;
+      width: 1280px !important;
+      height: auto !important;
+      transform: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      overflow: visible !important;
+      margin: 0 !important;
+    }
+    .slide {
+      display: flex !important;
+      position: relative !important;
+      width: 1280px !important;
+      height: 720px !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      page-break-after: always;
+      break-after: page;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+    /* Keep print PDF 100% vector-lightweight (eliminates ~290 rasterized shadow/gradient tiles) */
+    .slide { background-image: none !important; }
+    .slide::before { display: none !important; }
+    .card, .qr-card, .icon-box, .pill, .step-row {
+      box-shadow: none !important;
+    }
+    .card {
+      background: #142136 !important;
+    }
+    .card.amber { background: #1e222e !important; }
+    .card.teal  { background: #0f2930 !important; }
+    .card.rose  { background: #241928 !important; }
+    .slide.cream .card { background: #ffffff !important; }
+    .slide.divider { background: #0d4f4c !important; }
+    .slide.cover { background: #070d18 !important; }
+    .slide.cream { background: #f5f3ec !important; }
+    .slide-accent { background: #14b8a6 !important; }
+  }
+
+  /* ── Slide Base ──────────────────────────────────────────── */
+  .slide {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-navy);
+    padding: 50px 64px 44px;
+    background-image:
+      radial-gradient(ellipse 70% 55% at 88% 12%, rgba(45, 212, 191, 0.08), transparent 65%),
+      radial-gradient(ellipse 60% 50% at 10% 95%, rgba(245, 158, 11, 0.055), transparent 65%);
+  }
+
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148,163,184,0.032) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.032) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .slide > * { position: relative; z-index: 1; }
+
+  /* Subtle top accent bar on content slides */
+  .slide-accent {
+    position: absolute !important;
+    top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--teal-mid) 0%, var(--teal-bright) 48%, var(--amber) 100%);
+    opacity: 0.9;
+    z-index: 5;
+  }
+
+  /* Divider theme */
+  .slide.divider {
+    background: #0d4f4c;
+    background-image:
+      radial-gradient(ellipse 55% 65% at 80% 50%, rgba(13, 79, 76, 0.0), transparent 65%),
+      radial-gradient(ellipse 55% 65% at 12% 18%, rgba(6, 52, 50, 0.65), transparent 70%);
+    padding: 64px 72px;
+    justify-content: center;
+  }
+  .slide.divider::before {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+
+  /* Cover theme */
+  .slide.cover {
+    background: #070d18;
+    background-image:
+      radial-gradient(ellipse 50% 60% at 72% 50%, rgba(7, 13, 24, 0.0), transparent 65%),
+      radial-gradient(ellipse 45% 45% at 18% 82%, rgba(245, 158, 11, 0.08), transparent 60%);
+    padding: 58px 68px 46px;
+  }
+
+  /* Cream closing theme */
+  .slide.cream {
+    background: var(--cream);
+    color: var(--cream-ink);
+    background-image:
+      radial-gradient(ellipse 65% 60% at 92% 14%, rgba(20, 184, 166, 0.11), transparent 60%),
+      radial-gradient(ellipse 55% 55% at 8% 88%, rgba(245, 158, 11, 0.10), transparent 60%);
+  }
+  .slide.cream::before {
+    background-image:
+      linear-gradient(rgba(15,27,46,0.038) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15,27,46,0.038) 1px, transparent 1px);
+  }
+
+  /* Chrome Header & Footer */
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--amber-light);
+    margin-bottom: 10px;
+  }
+  .kicker.teal { color: var(--teal-bright); }
+  .kicker .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: currentColor;
+  }
+
+  .slide-title {
+    font-size: 46px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    color: var(--text-main);
+    margin-bottom: 24px;
+  }
+  .slide-title.sm { font-size: 42px; margin-bottom: 20px; }
+
+  .slide-footer {
+    position: absolute !important;
+    bottom: 20px; left: 64px; right: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-dim);
+    z-index: 4;
+  }
+  .slide.divider .slide-footer { left: 72px; right: 72px; color: rgba(255,255,255,0.48); }
+  .slide.cream .slide-footer { color: #64748b; }
+  .slide-footer .pg {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(148,163,184,0.09);
+    color: var(--text-muted);
+  }
+  .slide.divider .slide-footer .pg { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); }
+  .slide.cream .slide-footer .pg { background: rgba(15,27,46,0.07); color: #334155; }
+
+  .footnote {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: auto;
+    padding-top: 10px;
+    padding-bottom: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Cards & Badges */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 24px 26px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+  }
+  .card.amber { border-color: var(--border-amber); background: linear-gradient(160deg, rgba(245,158,11,0.08), rgba(20,33,54,0.92)); }
+  .card.teal  { border-color: var(--border-teal);  background: linear-gradient(160deg, rgba(45,212,191,0.08), rgba(20,33,54,0.92)); }
+  .card.rose  { border-color: var(--border-rose);  background: linear-gradient(160deg, rgba(244,63,94,0.08), rgba(20,33,54,0.92)); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .pill.amber { background: rgba(245,158,11,0.16); color: var(--amber-light); border: 1px solid rgba(245,158,11,0.34); }
+  .pill.teal  { background: rgba(45,212,191,0.15); color: #5eead4; border: 1px solid rgba(45,212,191,0.34); }
+  .pill.rose  { background: rgba(244,63,94,0.16); color: #fda4af; border: 1px solid rgba(244,63,94,0.36); }
+  .pill.slate { background: rgba(148,163,184,0.14); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.28); }
+
+  /* Blended illustration container */
+  .art-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .art-wrap img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 18px;
+    }
+  .divider-grid {
+    display: grid;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 36px;
+    align-items: center;
+    width: 100%;
+  }
+  .divider-part {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--amber-light);
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 22px;
+  }
+  .divider-title {
+    font-size: 62px;
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    color: #fff;
+    margin-bottom: 22px;
+  }
+  .divider-sub {
+    font-size: 24px;
+    line-height: 1.46;
+    color: rgba(240, 253, 250, 0.88);
+    max-width: 560px;
+  }
+  .divider-art img {
+    border-radius: 28px;
+    filter: saturate(1.08) contrast(1.08);
+  }
+  .mono { font-family: var(--font-mono); }
+  a.clean-link { color: inherit; text-decoration: none; }
+  a.card-link { color: inherit; text-decoration: none; display: flex; }
+  a.url-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(45,212,191,0.45); text-underline-offset: 3px; }
+
+  /* Reusable icon badge */
+  .icon-box {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .icon-box.amber { background: rgba(245,158,11,0.16); color: var(--amber-light); border: 1px solid rgba(245,158,11,0.3); }
+  .icon-box.teal  { background: rgba(45,212,191,0.15); color: var(--teal-bright); border: 1px solid rgba(45,212,191,0.3); }
+  .icon-box.rose  { background: rgba(244,63,94,0.15);  color: #fda4af; border: 1px solid rgba(244,63,94,0.3); }
+
+  .qr-card {
+    background: #ffffff;
+    color: #0b1526;
+    border-radius: 24px;
+    padding: 26px 28px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    border: 4px solid rgba(255,255,255,0.9);
+  }
+  .qr-card > svg.qr-svg {
+    width: 224px;
+    height: 224px;
+    display: block;
+    border-radius: 8px;
+  }
+  .qr-label svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .qr-label {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #0f766e;
+  }
+  .qr-url {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: #0b1526;
+    background: #f1f5f9;
+    padding: 7px 14px;
+    border-radius: 10px;
+  }
+
+  .step-row {
+    display: grid;
+    grid-template-columns: 44px 195px 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 22px;
+    border-radius: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+  }
+  .step-num {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    background: rgba(245,158,11,0.16);
+    border: 1px solid rgba(245,158,11,0.42);
+    color: var(--amber-light);
+    font-size: 20px;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-num.teal {
+    background: rgba(45,212,191,0.15);
+    border-color: rgba(45,212,191,0.42);
+    color: var(--teal-bright);
+  }
+  .step-name { font-size: 20px; font-weight: 700; color: #f8fafc; }
+  .step-desc { font-size: 17px; color: var(--text-body); line-height: 1.38; }
+
+  .flex-col { display: flex; flex-direction: column; }
+  .gap-12 { gap: 12px; }
+  .gap-14 { gap: 14px; }
+  .gap-16 { gap: 16px; }
+  .gap-20 { gap: 20px; }
+  .gap-24 { gap: 24px; }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 01 — COVER
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide cover active">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="pill amber">STUDENT SESSION · 45 MIN</span>
+      <span class="pill teal">HANDS-ON DEMOS</span>
+    </div>
+    <span style="font-size:13px;font-weight:600;color:#94a3b8;letter-spacing:0.06em;">MIRACLE SOFTWARE SYSTEMS</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;flex:1;">
+    <div class="flex-col" style="gap:20px;">
+      <h1 style="font-size:66px;font-weight:800;line-height:1.02;letter-spacing:-0.032em;color:#fff;">
+        Introduction to<br/>
+        <span style="color:#2dd4bf;">RAG</span> and <span style="color:#fbbf24;">MCP</span>
+      </h1>
+      <p style="font-size:24px;line-height:1.45;color:#cbd5e1;max-width:540px;">
+        How AI answers from <strong style="color:#fff;">your own documents</strong>, and how it reaches <strong style="color:#fff;">tools &amp; live information</strong>.
+      </p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;">
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:rgba(20,33,54,0.9);border:1px solid rgba(148,163,184,0.2);font-size:14px;color:#e2e8f0;">
+          <span style="color:#94a3b8;">01</span> LLM Basics
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:rgba(45,212,191,0.12);border:1px solid rgba(45,212,191,0.34);font-size:14px;color:#99f6e4;">
+          <span style="opacity:0.75;">02</span> RAG
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.34);font-size:14px;color:#fde68a;">
+          <span style="opacity:0.75;">03</span> MCP
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:10px;background:rgba(20,33,54,0.9);border:1px solid rgba(148,163,184,0.2);font-size:14px;color:#e2e8f0;">
+          <span style="color:#94a3b8;">04</span> Vibe Coding
+        </span>
+      </div>
+
+      <div style="margin-top:16px;display:flex;align-items:center;gap:14px;">
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#14b8a6,#f59e0b);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#07111f;">MV</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;color:#f8fafc;">Mohana Vamsi Chidipilli</div>
+          <div style="font-size:14px;color:#94a3b8;">Integration Consultant · Miracle Software Systems · itvizag.com</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="art-wrap" style="padding:0;">
+      <img src="assets-opt/hero-cover.jpg" alt="Open book representing RAG, connected to an AI neural core, connected via USB hub to live web, calendar, and database tools representing MCP" style="border-radius:20px;box-shadow:none;transform:scale(1.04);" />
+      <!-- Crisp minimal legend chips below art -->
+      <div style="position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:space-around;padding:0 18px;pointer-events:none;">
+        <span class="pill teal" style="background:rgba(7,13,24,0.88);">Your Docs · RAG</span>
+        <span class="pill slate" style="background:rgba(7,13,24,0.88);">AI Core · LLM</span>
+        <span class="pill amber" style="background:rgba(7,13,24,0.88);">Live Tools · MCP</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 02 — ABOUT ME
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>ABOUT THE SPEAKER</div>
+  <h2 class="slide-title">Mohana Vamsi Chidipilli</h2>
+
+  <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:28px;flex:1;align-items:stretch;padding-bottom:28px;">
+    <!-- Left profile hero card -->
+    <div class="card teal" style="display:flex;flex-direction:column;justify-content:space-between;padding:34px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:22px;margin-bottom:26px;">
+          <div style="width:92px;height:92px;border-radius:24px;background:linear-gradient(135deg,#0d9488 0%,#14b8a6 45%,#f59e0b 100%);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#06121e;box-shadow:0 16px 36px rgba(20,184,166,0.28);">MV</div>
+          <div>
+            <span class="pill amber" style="margin-bottom:10px;">Integration Consultant</span>
+            <div style="font-size:28px;font-weight:800;color:#fff;">Miracle Software Systems</div>
+            <div style="font-size:16px;color:#99f6e4;margin-top:4px;display:flex;align-items:center;gap:6px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              Visakhapatnam, Andhra Pradesh
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid rgba(148,163,184,0.18);padding-top:22px;">
+          <div style="font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#94a3b8;margin-bottom:14px;">Active Community Member</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div style="background:rgba(10,18,32,0.72);border:1px solid rgba(45,212,191,0.28);border-radius:14px;padding:16px 18px;">
+              <div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:4px;">TalentAP</div>
+              <div style="font-size:14px;color:#94a3b8;">Tech talent &amp; student ecosystem</div>
+            </div>
+            <div style="background:rgba(10,18,32,0.72);border:1px solid rgba(245,158,11,0.28);border-radius:14px;padding:16px 18px;">
+              <div style="font-size:20px;font-weight:800;color:#fff;margin-bottom:4px;">ITVizag</div>
+              <div style="font-size:14px;color:#94a3b8;">Vizag tech ecosystem</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:15px;color:#cbd5e1;background:rgba(10,18,32,0.55);border-radius:12px;padding:14px 18px;border-left:3px solid var(--amber);">
+        Connecting real-world systems, APIs, and practical AI tools so students can build things that actually work.
+      </div>
+    </div>
+
+    <!-- Right contact cards -->
+    <div class="flex-col gap-16" style="justify-content:center;">
+      <div style="font-size:14px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--amber-light);margin-bottom:2px;">Find Me Online</div>
+
+      <a href="https://www.miraclesoft.com" target="_blank" class="card card-link" style="align-items:center;gap:18px;padding:22px 24px;">
+        <div class="icon-box teal">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 12h6M12 9v6"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;color:#94a3b8;font-weight:600;">Company · click to open</div>
+          <div class="mono" style="font-size:22px;font-weight:700;color:#f8fafc;">miraclesoft.com ↗</div>
+        </div>
+      </a>
+
+      <a href="https://www.itvizag.com" target="_blank" class="card card-link" style="align-items:center;gap:18px;padding:22px 24px;">
+        <div class="icon-box amber">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;color:#94a3b8;font-weight:600;">Community Portal · click to open</div>
+          <div class="mono" style="font-size:22px;font-weight:700;color:#f8fafc;">itvizag.com ↗</div>
+        </div>
+      </a>
+
+      <a href="https://www.linkedin.com/in/mohanavamsichidipilli" target="_blank" class="card card-link" style="align-items:center;gap:18px;padding:22px 24px;">
+        <div class="icon-box teal">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;color:#94a3b8;font-weight:600;">LinkedIn · click to connect</div>
+          <div class="mono" style="font-size:16.5px;font-weight:700;color:#f8fafc;">linkedin.com/in/mohanavamsichidipilli ↗</div>
+        </div>
+      </a>
+
+      <a href="mailto:mohanavamsi.chidipilli@gmail.com" class="card card-link" style="align-items:center;gap:18px;padding:22px 24px;">
+        <div class="icon-box amber">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-10 6L2 7"/></svg>
+        </div>
+        <div>
+          <div style="font-size:13px;color:#94a3b8;font-weight:600;">Email · click to write</div>
+          <div class="mono" style="font-size:16.5px;font-weight:700;color:#f8fafc;">mohanavamsi.chidipilli@gmail.com ↗</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Introduction to RAG and MCP · Student Session</span>
+    <span class="pg">02 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 03 — AGENDA / VISUAL ROADMAP
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>SESSION ROADMAP · 45 MINUTES</div>
+  <h2 class="slide-title">Today’s plan: four steps</h2>
+
+  <!-- Proportional Time Bar -->
+  <div style="margin-bottom:26px;">
+    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:0.08em;color:#94a3b8;margin-bottom:8px;">
+      <span>0 MIN</span>
+      <span>PROPORTIONAL 45-MINUTE TIMELINE</span>
+      <span>45 MIN</span>
+    </div>
+    <div style="display:flex;gap:5px;height:18px;width:100%;">
+      <div style="flex:8;background:#38bdf8;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#061423;">8m</div>
+      <div style="flex:12;background:#14b8a6;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#061423;">12m · Demo</div>
+      <div style="flex:12;background:#f59e0b;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#061423;">12m · Demo</div>
+      <div style="flex:10;background:#a78bfa;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#061423;">10m</div>
+      <div style="flex:3;background:#64748b;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;">Q&amp;A</div>
+    </div>
+  </div>
+
+  <!-- 4 Connected Step Cards -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;flex:1;align-items:stretch;padding-bottom:10px;">
+    <div class="card" style="display:flex;flex-direction:column;border-top:4px solid #38bdf8;position:relative;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <span style="font-size:44px;font-weight:800;color:#38bdf8;line-height:1;">01</span>
+        <div class="icon-box" style="background:rgba(56,189,248,0.14);color:#7dd3fc;border:1px solid rgba(56,189,248,0.3);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+        </div>
+      </div>
+      <h3 style="font-size:25px;font-weight:800;margin-bottom:10px;">LLM basics</h3>
+      <p style="font-size:17px;color:var(--text-body);line-height:1.45;flex:1;">What the AI is, how it predicts words, and what it cannot do alone.</p>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:14px;font-weight:700;color:#7dd3fc;">8 minutes</span>
+        <span class="pill slate">Concept</span>
+      </div>
+    </div>
+
+    <div class="card teal" style="display:flex;flex-direction:column;border-top:4px solid #14b8a6;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <span style="font-size:44px;font-weight:800;color:#2dd4bf;line-height:1;">02</span>
+        <div class="icon-box teal">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+      </div>
+      <h3 style="font-size:25px;font-weight:800;margin-bottom:10px;">RAG</h3>
+      <p style="font-size:17px;color:var(--text-body);line-height:1.45;flex:1;">Let the AI read the right part of your own documents first.</p>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:14px;font-weight:700;color:#5eead4;">12 minutes</span>
+        <span class="pill teal">Live Demo</span>
+      </div>
+    </div>
+
+    <div class="card amber" style="display:flex;flex-direction:column;border-top:4px solid #f59e0b;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <span style="font-size:44px;font-weight:800;color:#fbbf24;line-height:1;">03</span>
+        <div class="icon-box amber">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v4a6 6 0 0 1-12 0V8z"/></svg>
+        </div>
+      </div>
+      <h3 style="font-size:25px;font-weight:800;margin-bottom:10px;">MCP</h3>
+      <p style="font-size:17px;color:var(--text-body);line-height:1.45;flex:1;">Let the AI plug into tools, APIs, and live web information.</p>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:14px;font-weight:700;color:#fde68a;">12 minutes</span>
+        <span class="pill amber">Live Demo</span>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;border-top:4px solid #a78bfa;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <span style="font-size:44px;font-weight:800;color:#c4b5fd;line-height:1;">04</span>
+        <div class="icon-box" style="background:rgba(167,139,250,0.14);color:#c4b5fd;border:1px solid rgba(167,139,250,0.3);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+      </div>
+      <h3 style="font-size:25px;font-weight:800;margin-bottom:10px;">Vibe coding</h3>
+      <p style="font-size:17px;color:var(--text-body);line-height:1.45;flex:1;">Build working apps with Google Antigravity and other AI tools.</p>
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:14px;font-weight:700;color:#ddd6fe;">10 minutes</span>
+        <span class="pill slate">Build Live</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    <span class="pill slate">Q&amp;A · 3 MIN</span>
+    <span>Questions at the end — plus two live apps you can try right on your phone!</span>
+  </div>
+  <div class="slide-footer">
+    <span>Introduction to RAG and MCP · Student Session</span>
+    <span class="pg">03 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 04 — PART 01 DIVIDER
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide divider">
+  <div class="divider-grid">
+    <div>
+      <div class="divider-part">PART 01 · 8 MIN</div>
+      <h2 class="divider-title">What is an<br/>LLM?</h2>
+      <p class="divider-sub">A <strong style="color:#fff;">Large Language Model</strong> is a program trained on huge amounts of text, so it can write and understand language.</p>
+    </div>
+    <div class="divider-art">
+      <img src="assets-opt/part1-llm.jpg" alt="Tokens flowing through a neural network into one predicted amber node" style="width:100%;height:auto;" />
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Part 01 · LLM Basics</span>
+    <span class="pg">04 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 05 — NEXT WORD PREDICTION
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>01 · THE BASICS</div>
+  <h2 class="slide-title sm">An LLM guesses the next word</h2>
+
+  <div style="display:grid;grid-template-columns:1.28fr 0.82fr;gap:26px;flex:1;align-items:center;padding-bottom:8px;">
+    <!-- Left visual probability machine -->
+    <div class="card" style="padding:26px 28px;display:flex;flex-direction:column;gap:20px;">
+      <!-- Prompt Sentence -->
+      <div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;color:#94a3b8;text-transform:uppercase;margin-bottom:8px;">Input prompt so far</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <span style="padding:8px 14px;border-radius:10px;background:#0d1626;border:1px solid var(--border-subtle);font-size:20px;font-weight:600;">The</span>
+          <span style="padding:8px 14px;border-radius:10px;background:#0d1626;border:1px solid var(--border-subtle);font-size:20px;font-weight:600;">students</span>
+          <span style="padding:8px 14px;border-radius:10px;background:#0d1626;border:1px solid var(--border-subtle);font-size:20px;font-weight:600;">went</span>
+          <span style="padding:8px 14px;border-radius:10px;background:#0d1626;border:1px solid var(--border-subtle);font-size:20px;font-weight:600;">to</span>
+          <span style="padding:8px 14px;border-radius:10px;background:#0d1626;border:1px solid var(--border-subtle);font-size:20px;font-weight:600;">the</span>
+          <span style="padding:8px 18px;border-radius:10px;background:rgba(245,158,11,0.16);border:2px dashed var(--amber);font-size:20px;font-weight:800;color:var(--amber-light);">?</span>
+        </div>
+      </div>
+
+      <!-- Bar chart -->
+      <div style="display:flex;flex-direction:column;gap:13px;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;color:var(--teal-bright);text-transform:uppercase;">Predicted probability for the next word</div>
+
+        <div style="display:grid;grid-template-columns:108px 1fr 64px;align-items:center;gap:14px;">
+          <span style="font-size:19px;font-weight:800;color:#fbbf24;">library ★</span>
+          <div style="height:28px;border-radius:8px;background:#0a1220;overflow:hidden;border:1px solid rgba(245,158,11,0.35);">
+            <div style="width:46%;height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:7px;"></div>
+          </div>
+          <span class="mono" style="font-size:18px;font-weight:800;color:#fbbf24;text-align:right;">46%</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:108px 1fr 64px;align-items:center;gap:14px;">
+          <span style="font-size:18px;color:#e2e8f0;">canteen</span>
+          <div style="height:26px;border-radius:8px;background:#0a1220;overflow:hidden;">
+            <div style="width:22%;height:100%;background:linear-gradient(90deg,#0d9488,#2dd4bf);border-radius:7px;"></div>
+          </div>
+          <span class="mono" style="font-size:17px;color:#cbd5e1;text-align:right;">22%</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:108px 1fr 64px;align-items:center;gap:14px;">
+          <span style="font-size:18px;color:#e2e8f0;">ground</span>
+          <div style="height:26px;border-radius:8px;background:#0a1220;overflow:hidden;">
+            <div style="width:12%;height:100%;background:#1e6b6b;border-radius:7px;"></div>
+          </div>
+          <span class="mono" style="font-size:17px;color:#cbd5e1;text-align:right;">12%</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:108px 1fr 64px;align-items:center;gap:14px;">
+          <span style="font-size:18px;color:#e2e8f0;">lab</span>
+          <div style="height:26px;border-radius:8px;background:#0a1220;overflow:hidden;">
+            <div style="width:9%;height:100%;background:#334155;border-radius:7px;"></div>
+          </div>
+          <span class="mono" style="font-size:17px;color:#94a3b8;text-align:right;">9%</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:108px 1fr 64px;align-items:center;gap:14px;">
+          <span style="font-size:16px;color:#64748b;">other words</span>
+          <div style="height:20px;border-radius:8px;background:#0a1220;overflow:hidden;">
+            <div style="width:11%;height:100%;background:#1e293b;border-radius:7px;"></div>
+          </div>
+          <span class="mono" style="font-size:15px;color:#64748b;text-align:right;">11%</span>
+        </div>
+      </div>
+
+      <!-- Loop arrow -->
+      <div style="background:rgba(45,212,191,0.09);border:1px solid rgba(45,212,191,0.28);border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <span style="font-size:15px;color:#e2e8f0;">Pick <strong style="color:#fbbf24;">"library"</strong> → append → predict next word again</span>
+        <span class="mono" style="font-size:13px;color:#2dd4bf;font-weight:700;">↻ REPEAT LOOP</span>
+      </div>
+    </div>
+
+    <!-- Right takeaway cards -->
+    <div class="flex-col gap-16">
+      <div class="card teal">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <div class="icon-box teal" style="width:40px;height:40px;border-radius:11px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h3 style="font-size:21px;font-weight:800;">Why it sounds fluent</h3>
+        </div>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.5;">It has seen billions of sentences, so grammar, tone, and common patterns feel remarkably natural.</p>
+      </div>
+
+      <div class="card rose">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <div class="icon-box rose" style="width:40px;height:40px;border-radius:11px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+          </div>
+          <h3 style="font-size:21px;font-weight:800;">Why it can be wrong</h3>
+        </div>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.5;">It predicts <strong>plausible-sounding text</strong> — not verified truth. So it can be <em>confidently wrong</em>.</p>
+      </div>
+
+      <div style="padding:14px 18px;border-radius:14px;background:rgba(245,158,11,0.10);border:1px dashed rgba(245,158,11,0.45);font-size:15px;color:#fde68a;line-height:1.4;">
+        💡 <strong>Mental model:</strong> Super-powered phone autocomplete that writes entire paragraphs one piece at a time.
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">Percentages are illustrative, not from a real model.</div>
+  <div class="slide-footer">
+    <span>Part 01 · LLM Basics</span>
+    <span class="pg">05 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 06 — TOKENS, CHUNKS & EMBEDDINGS
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>01 · THE BASICS · THREE KEY WORDS</div>
+  <h2 class="slide-title sm">Tokens, chunks and embeddings</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;flex:1;align-items:stretch;padding-bottom:8px;">
+    <!-- Token card -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="font-size:26px;font-weight:800;"><span style="color:#fbbf24;">1 ·</span> Token</h3>
+        <span class="pill amber">Reading Unit</span>
+      </div>
+
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:18px 16px;margin-bottom:18px;">
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:10px;font-family:var(--font-mono);">"Students read rules daily."</div>
+        <div style="display:flex;flex-wrap:wrap;gap:7px;">
+          <div style="text-align:center;">
+            <div style="padding:7px 11px;border-radius:8px;background:#f59e0b;color:#08121f;font-weight:800;font-size:16px;">Stud</div>
+            <div class="mono" style="font-size:10px;color:#64748b;margin-top:4px;">id:1042</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="padding:7px 11px;border-radius:8px;background:#14b8a6;color:#061518;font-weight:800;font-size:16px;">ents</div>
+            <div class="mono" style="font-size:10px;color:#64748b;margin-top:4px;">id:2981</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="padding:7px 11px;border-radius:8px;background:#f59e0b;color:#08121f;font-weight:800;font-size:16px;">read</div>
+            <div class="mono" style="font-size:10px;color:#64748b;margin-top:4px;">id:0819</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="padding:7px 11px;border-radius:8px;background:#14b8a6;color:#061518;font-weight:800;font-size:16px;">rules</div>
+            <div class="mono" style="font-size:10px;color:#64748b;margin-top:4px;">id:5523</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="padding:7px 11px;border-radius:8px;background:#f59e0b;color:#08121f;font-weight:800;font-size:16px;">daily</div>
+            <div class="mono" style="font-size:10px;color:#64748b;margin-top:4px;">id:4107</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="padding:7px 10px;border-radius:8px;background:#2dd4bf;color:#061518;font-weight:800;font-size:16px;">.</div>
+            <div class="mono" style="font-size:10px;color:#64748b;margin-top:4px;">id:0013</div>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding-top:10px;border-top:1px dashed rgba(148,163,184,0.2);font-size:12px;color:#94a3b8;text-align:center;">
+          1 token ≈ 4 English characters (rough rule)
+        </div>
+      </div>
+
+      <p style="font-size:17px;color:var(--text-body);line-height:1.5;flex:1;">
+        The AI reads and writes in <strong>tokens</strong> — small pieces of words. Memory limits and API costs are counted in tokens.
+      </p>
+      <div style="margin-top:12px;font-size:13px;color:#fbbf24;font-weight:600;">Illustrative token IDs</div>
+    </div>
+
+    <!-- Chunk card -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="font-size:26px;font-weight:800;"><span style="color:#2dd4bf;">2 ·</span> Chunk</h3>
+        <span class="pill teal">Document Slice</span>
+      </div>
+
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:18px 16px;margin-bottom:18px;">
+        <svg viewBox="0 0 320 148" width="100%" style="display:block;">
+          <!-- Full PDF ribbon -->
+          <rect x="8" y="10" width="304" height="22" rx="6" fill="#1e293b" stroke="#334155"/>
+          <line x1="20" y1="21" x2="298" y2="21" stroke="#475569" stroke-width="3" stroke-dasharray="14 6"/>
+          <text x="160" y="8" text-anchor="middle" fill="#64748b" font-size="9" font-family="Segoe UI" font-weight="700">LONG PDF DOCUMENT</text>
+
+          <!-- Chunk 1 -->
+          <rect x="8" y="48" width="184" height="32" rx="8" fill="#f59e0b"/>
+          <text x="68" y="69" text-anchor="middle" fill="#08121f" font-size="11.5" font-family="Segoe UI" font-weight="800">Chunk 1 (800)</text>
+
+          <!-- Chunk 2 -->
+          <rect x="128" y="92" width="184" height="32" rx="8" fill="#14b8a6"/>
+          <text x="252" y="113" text-anchor="middle" fill="#061518" font-size="11.5" font-family="Segoe UI" font-weight="800">Chunk 2 (800)</text>
+
+          <!-- Overlap highlight band -->
+          <rect x="128" y="44" width="64" height="84" rx="5" fill="rgba(255,255,255,0.12)" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <text x="160" y="142" text-anchor="middle" fill="#fbbf24" font-size="11" font-family="Segoe UI" font-weight="800">150-char overlap</text>
+        </svg>
+      </div>
+
+      <p style="font-size:17px;color:var(--text-body);line-height:1.5;flex:1;">
+        Long documents are cut into manageable pieces. Neighbouring chunks <strong>overlap</strong>, so no important sentence is lost at a cut.
+      </p>
+      <div style="margin-top:12px;font-size:13px;color:#2dd4bf;font-weight:600;">Prevents cutting rules in half</div>
+    </div>
+
+    <!-- Embedding card -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;">
+        <h3 style="font-size:25px;font-weight:800;white-space:nowrap;"><span style="color:#fbbf24;">3 ·</span> Embedding</h3>
+        <span class="pill amber" style="white-space:nowrap;">Vectors</span>
+      </div>
+
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:18px 16px;margin-bottom:18px;">
+        <div class="mono" style="font-size:15px;font-weight:700;color:#fbbf24;background:#111c30;border:1px solid rgba(245,158,11,0.28);border-radius:10px;padding:10px 12px;text-align:center;margin-bottom:12px;">
+          [ 0.21, −0.47, 0.90, … ]
+        </div>
+        <svg viewBox="0 0 320 96" width="100%" style="display:block;">
+          <!-- Mini axes -->
+          <line x1="36" y1="82" x2="298" y2="82" stroke="#334155" stroke-width="1.5"/>
+          <line x1="36" y1="82" x2="36" y2="10" stroke="#334155" stroke-width="1.5"/>
+          <!-- Similar pair -->
+          <line x1="36" y1="82" x2="178" y2="28" stroke="#fbbf24" stroke-width="2.5"/>
+          <circle cx="178" cy="28" r="6" fill="#fbbf24"/>
+          <text x="190" y="26" fill="#fde68a" font-size="11" font-family="Segoe UI" font-weight="700">"exam rules"</text>
+          <line x1="36" y1="82" x2="196" y2="42" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle cx="196" cy="42" r="5" fill="#2dd4bf"/>
+          <text x="206" y="47" fill="#99f6e4" font-size="11" font-family="Segoe UI">"attendance %"</text>
+          <!-- Different vector -->
+          <line x1="36" y1="82" x2="255" y2="68" stroke="#64748b" stroke-width="1.5"/>
+          <circle cx="255" cy="68" r="4.5" fill="#64748b"/>
+          <text x="220" y="60" fill="#94a3b8" font-size="10.5" font-family="Segoe UI">"canteen"</text>
+        </svg>
+      </div>
+
+      <p style="font-size:17px;color:var(--text-body);line-height:1.5;flex:1;">
+        Each chunk becomes a list of numbers capturing its <strong>meaning</strong>. Similar meanings point in similar directions and sit close together.
+      </p>
+      <div style="margin-top:12px;font-size:13px;color:#fbbf24;font-weight:600;">Powers smart meaning search</div>
+    </div>
+  </div>
+
+  <div class="footnote">Our RAG app uses 800-character chunks with 150 characters of overlap.</div>
+  <div class="slide-footer">
+    <span>Part 01 · LLM Basics</span>
+    <span class="pg">06 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 07 — WHAT AN LLM CANNOT DO ALONE
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>01 · THE BASICS · LIMITATIONS</div>
+  <h2 class="slide-title sm">What an LLM cannot do alone</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px;flex:1;align-items:stretch;padding-bottom:8px;">
+    <!-- Limitation 1 -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:18px;margin-bottom:20px;height:152px;display:flex;flex-direction:column;justify-content:center;">
+        <svg viewBox="0 0 300 110" width="100%">
+          <!-- Timeline bar -->
+          <rect x="14" y="48" width="142" height="14" rx="7" fill="#14b8a6"/>
+          <rect x="158" y="48" width="128" height="14" rx="7" fill="#1e293b" stroke="#f43f5e" stroke-dasharray="5 4" stroke-width="1.5"/>
+          <!-- Cutoff wall -->
+          <line x1="157" y1="18" x2="157" y2="88" stroke="#f59e0b" stroke-width="3"/>
+          <circle cx="157" cy="55" r="7" fill="#f59e0b"/>
+          <text x="84" y="34" text-anchor="middle" fill="#5eead4" font-size="12" font-weight="700" font-family="Segoe UI">Training Data</text>
+          <text x="157" y="103" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="800" font-family="Segoe UI">CUT-OFF DATE</text>
+          <text x="225" y="34" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="700" font-family="Segoe UI">Today · Live ?</text>
+          <text x="225" y="80" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="Segoe UI">Blank to model</text>
+        </svg>
+      </div>
+      <h3 style="font-size:25px;font-weight:800;margin-bottom:10px;">No live information</h3>
+      <p style="font-size:17px;color:var(--text-body);line-height:1.5;flex:1;">It knows only its training text, frozen up to a cut-off date. It cannot browse today’s news or live APIs.</p>
+      <div style="margin-top:18px;">
+        <span class="pill amber">SOLVED BY PART 03 · MCP →</span>
+      </div>
+    </div>
+
+    <!-- Limitation 2 -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:18px;margin-bottom:20px;height:152px;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 300 110" width="100%">
+          <!-- AI circle -->
+          <circle cx="72" cy="56" r="32" fill="rgba(45,212,191,0.12)" stroke="#2dd4bf" stroke-width="2.5"/>
+          <text x="72" y="61" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" font-family="Segoe UI">LLM</text>
+          <!-- Blocked line -->
+          <line x1="112" y1="56" x2="184" y2="56" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="6 5"/>
+          <circle cx="148" cy="56" r="13" fill="#0a1220" stroke="#f43f5e" stroke-width="2.5"/>
+          <path d="M142 50 L154 62 M154 50 L142 62" stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Locked folder -->
+          <path d="M196 36 h28 l8 8 h40 a6 6 0 0 1 6 6 v30 a6 6 0 0 1 -6 6 h-76 a6 6 0 0 1 -6 -6 v-38 a6 6 0 0 1 6 -6 z" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+          <rect x="225" y="57" width="18" height="14" rx="3" fill="#fbbf24"/>
+          <path d="M229 57 v-5 a5 5 0 0 1 10 0 v5" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="234" y="102" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700" font-family="Segoe UI">Your PDFs &amp; Notes</text>
+        </svg>
+      </div>
+      <h3 style="font-size:25px;font-weight:800;margin-bottom:10px;">No access to your files</h3>
+      <p style="font-size:17px;color:var(--text-body);line-height:1.5;flex:1;">It has never read your college rulebook, internal PDFs, syllabus, or private class notes.</p>
+      <div style="margin-top:18px;">
+        <span class="pill teal">SOLVED BY PART 02 · RAG →</span>
+      </div>
+    </div>
+
+    <!-- Limitation 3 -->
+    <div class="card rose" style="display:flex;flex-direction:column;">
+      <div style="background:#0a1220;border:1px solid rgba(244,63,94,0.28);border-radius:14px;padding:18px;margin-bottom:20px;height:152px;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 300 110" width="100%">
+          <!-- Confident speech bubble -->
+          <rect x="24" y="18" width="214" height="62" rx="14" fill="#1e293b" stroke="#fb7185" stroke-width="2"/>
+          <polygon points="62,80 78,80 54,98" fill="#1e293b" stroke="#fb7185" stroke-width="2" stroke-linejoin="round"/>
+          <rect x="58" y="75" width="23" height="8" fill="#1e293b"/>
+          <text x="42" y="44" fill="#f8fafc" font-size="13" font-weight="700" font-family="Segoe UI">“Definitely 100% sure!”</text>
+          <text x="42" y="65" fill="#94a3b8" font-size="12" font-family="Segoe UI">Sounds fluent… but invented.</text>
+          <!-- Warning badge -->
+          <circle cx="246" cy="36" r="22" fill="#f43f5e"/>
+          <text x="246" y="44" text-anchor="middle" fill="#fff" font-size="24" font-weight="900" font-family="Segoe UI">!</text>
+          <text x="150" y="104" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="800" font-family="Segoe UI">“HALLUCINATION”</text>
+        </svg>
+      </div>
+      <h3 style="font-size:25px;font-weight:800;margin-bottom:10px;">Can make things up</h3>
+      <p style="font-size:17px;color:var(--text-body);line-height:1.5;flex:1;">Because it guesses probable text, it can sound totally confident and still invent wrong facts.</p>
+      <div style="margin-top:18px;">
+        <span class="pill rose">REDUCED BY GROUNDING + SOURCES</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">RAG + MCP exist specifically to fix these gaps without retraining the entire model.</div>
+  <div class="slide-footer">
+    <span>Part 01 · LLM Basics</span>
+    <span class="pg">07 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 08 — PART 02 DIVIDER
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide divider">
+  <div class="divider-grid">
+    <div>
+      <div class="divider-part">PART 02 · 12 MIN + DEMO</div>
+      <h2 class="divider-title" style="font-size:54px;">RAG:<br/>Retrieval-Augmented<br/>Generation</h2>
+      <p class="divider-sub">Before the AI answers, the app finds the right part of <strong style="color:#fff;">your documents</strong> and hands it to the model.</p>
+    </div>
+    <div class="divider-art">
+      <img src="assets-opt/part2-rag.jpg" alt="Open book with highlighted glowing page found by a magnifying lens feeding an AI spark" style="width:100%;height:auto;" />
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Part 02 · RAG</span>
+    <span class="pg">08 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 09 — COLLEGE RULES (BEFORE VS AFTER)
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker teal"><span class="dot"></span>02 · RAG · THE PROBLEM &amp; FIX</div>
+  <h2 class="slide-title sm">Ask an AI about our college rules</h2>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;flex:1;align-items:stretch;padding-bottom:8px;">
+    <!-- WITHOUT RAG -->
+    <div class="card rose" style="display:flex;flex-direction:column;gap:18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span class="pill rose">✗ WITHOUT RAG · MEMORY ONLY</span>
+        <span style="font-size:13px;color:#fda4af;font-weight:700;">Closed book</span>
+      </div>
+
+      <!-- User bubble -->
+      <div style="align-self:flex-end;background:#f59e0b;color:#08121f;font-weight:700;font-size:17px;padding:13px 18px;border-radius:16px 16px 4px 16px;max-width:90%;">
+        What is the minimum attendance needed to write exams?
+      </div>
+
+      <!-- AI bubble -->
+      <div style="align-self:flex-start;background:#0a1220;border:1px solid rgba(244,63,94,0.35);padding:16px 18px;border-radius:16px 16px 16px 4px;max-width:94%;">
+        <div style="font-size:18px;color:#e2e8f0;line-height:1.45;margin-bottom:12px;">
+          “Most colleges require around 75% attendance. Please check with your office.”
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#fda4af;background:rgba(244,63,94,0.14);padding:5px 10px;border-radius:8px;">
+          ⚠ Generic guess — never saw our PDF
+        </div>
+      </div>
+
+      <div style="margin-top:auto;font-size:15px;color:#cbd5e1;padding:12px 14px;background:rgba(10,18,32,0.6);border-radius:10px;">
+        No document attached → AI falls back to general averages from the internet.
+      </div>
+    </div>
+
+    <!-- WITH RAG -->
+    <div class="card teal" style="display:flex;flex-direction:column;gap:18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span class="pill teal">✓ WITH RAG · READS THE PAGE FIRST</span>
+        <span style="font-size:13px;color:#5eead4;font-weight:700;">Open book</span>
+      </div>
+
+      <!-- User bubble -->
+      <div style="align-self:flex-end;background:#f59e0b;color:#08121f;font-weight:700;font-size:17px;padding:13px 18px;border-radius:16px 16px 4px 16px;max-width:90%;">
+        What is the minimum attendance needed to write exams?
+      </div>
+
+      <!-- Mini retrieved snippet -->
+      <div style="display:flex;gap:10px;align-items:center;background:rgba(45,212,191,0.10);border:1px dashed rgba(45,212,191,0.5);padding:10px 14px;border-radius:12px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <div style="font-size:13px;color:#99f6e4;">
+          <strong>Retrieved snippet (illustrative):</strong> <em>“§4.2: Minimum 80% attendance; 70–79% requires dean approval.”</em>
+        </div>
+      </div>
+
+      <!-- AI bubble -->
+      <div style="align-self:flex-start;background:#0a1220;border:1px solid rgba(45,212,191,0.45);padding:16px 18px;border-radius:16px 16px 16px 4px;max-width:94%;">
+        <div style="font-size:18px;color:#f8fafc;line-height:1.45;margin-bottom:12px;">
+          “Your uploaded rulebook specifies 80% minimum attendance (with 70–79% needing dean approval) — see §4.2.”
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#5eead4;background:rgba(45,212,191,0.14);padding:5px 10px;border-radius:8px;">
+          ✓ Grounded in your file · Shows source citation
+        </div>
+      </div>
+
+      <div style="margin-top:auto;font-size:15px;color:#cbd5e1;padding:12px 14px;background:rgba(10,18,32,0.6);border-radius:10px;">
+        Notice the difference: <strong>we will test this live in Demo 1</strong> using our sample rules PDF!
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">Illustrative comparison. Exact fictional rules appear live in Demo 1.</div>
+  <div class="slide-footer">
+    <span>Part 02 · RAG</span>
+    <span class="pg">09 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 10 — OPEN-BOOK EXAM
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker teal"><span class="dot"></span>02 · RAG · THE ANALOGY</div>
+  <h2 class="slide-title sm">RAG is an open-book exam</h2>
+
+  <!-- Comparison Visual -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+    <div class="card" style="display:flex;align-items:center;gap:22px;padding:24px 28px;border-color:rgba(148,163,184,0.22);">
+      <svg viewBox="0 0 110 92" width="110" height="92" style="flex-shrink:0;">
+        <rect x="6" y="12" width="98" height="68" rx="14" fill="#0a1220" stroke="#475569" stroke-width="2"/>
+        <!-- Brain/memory circle -->
+        <circle cx="40" cy="46" r="18" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="2.5"/>
+        <text x="40" y="51" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="800" font-family="Segoe UI">MEM</text>
+        <!-- Arrow -->
+        <path d="M62 46 H74" stroke="#f59e0b" stroke-width="2.5"/>
+        <polygon points="72,41 80,46 72,51" fill="#f59e0b"/>
+        <!-- Closed book -->
+        <rect x="82" y="29" width="14" height="34" rx="3" fill="#334155" stroke="#fbbf24" stroke-width="1.8"/>
+      </svg>
+      <div>
+        <span class="pill slate" style="margin-bottom:8px;">Regular LLM</span>
+        <h3 style="font-size:24px;font-weight:800;margin-bottom:6px;">Closed book: memory only</h3>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.42;">Has to rely on whatever it remembers from training. Answers can be generic or outdated.</p>
+      </div>
+    </div>
+
+    <div class="card teal" style="display:flex;align-items:center;gap:22px;padding:24px 28px;">
+      <svg viewBox="0 0 110 92" width="110" height="92" style="flex-shrink:0;">
+        <rect x="6" y="12" width="98" height="68" rx="14" fill="#0a1220" stroke="#2dd4bf" stroke-width="2"/>
+        <!-- Open book -->
+        <path d="M22 30 Q38 25 55 32 Q72 25 88 30 V66 Q72 60 55 67 Q38 60 22 66 Z" fill="rgba(45,212,191,0.14)" stroke="#2dd4bf" stroke-width="2.5"/>
+        <line x1="55" y1="32" x2="55" y2="67" stroke="#2dd4bf" stroke-width="2"/>
+        <line x1="29" y1="42" x2="48" y2="42" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+        <line x1="29" y1="50" x2="48" y2="50" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+        <!-- Magnifier -->
+        <circle cx="71" cy="46" r="10" fill="rgba(245,158,11,0.22)" stroke="#fbbf24" stroke-width="2.8"/>
+        <line x1="79" y1="54" x2="88" y2="63" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <span class="pill teal" style="margin-bottom:8px;">LLM + RAG</span>
+        <h3 style="font-size:24px;font-weight:800;margin-bottom:6px;">Open book: find pages first</h3>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.42;">Looks up the exact pages first, reads them, then writes an answer backed by your documents.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- R → A → G acronym breakdown -->
+  <div style="background:rgba(13,22,38,0.88);border:1px solid var(--border-subtle);border-radius:20px;padding:24px 28px;flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <div style="font-size:12px;font-weight:800;letter-spacing:0.14em;color:var(--amber-light);text-transform:uppercase;margin-bottom:18px;text-align:center;">What the three letters stand for</div>
+    <div style="display:grid;grid-template-columns:1fr 44px 1fr 44px 1fr;align-items:center;">
+      <div class="card" style="padding:20px;border-top:4px solid #2dd4bf;">
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px;">
+          <span style="font-size:48px;font-weight:900;color:#2dd4bf;line-height:1;">R</span>
+          <span style="font-size:24px;font-weight:800;">Retrieve</span>
+        </div>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.42;">Search your files and pull out the <strong>top relevant chunks</strong>.</p>
+        <div class="mono" style="margin-top:10px;font-size:12px;color:#5eead4;">PDF → Chunks #4, #12</div>
+      </div>
+
+      <div style="text-align:center;font-size:32px;color:var(--amber-light);font-weight:800;">→</div>
+
+      <div class="card" style="padding:20px;border-top:4px solid #fbbf24;">
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px;">
+          <span style="font-size:48px;font-weight:900;color:#fbbf24;line-height:1;">A</span>
+          <span style="font-size:24px;font-weight:800;">Augment</span>
+        </div>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.42;"><strong>Attach those chunks</strong> right alongside the student’s question.</p>
+        <div class="mono" style="margin-top:10px;font-size:12px;color:#fde68a;">Prompt = Context + Q</div>
+      </div>
+
+      <div style="text-align:center;font-size:32px;color:var(--amber-light);font-weight:800;">→</div>
+
+      <div class="card" style="padding:20px;border-top:4px solid #38bdf8;">
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:8px;">
+          <span style="font-size:48px;font-weight:900;color:#38bdf8;line-height:1;">G</span>
+          <span style="font-size:24px;font-weight:800;">Generate</span>
+        </div>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.42;">The LLM reads that context and writes a <strong>cited answer</strong>.</p>
+        <div class="mono" style="margin-top:10px;font-size:12px;color:#7dd3fc;">Answer + [Source]</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Part 02 · RAG</span>
+    <span class="pg">10 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 11 — EMBEDDING VECTOR SPACE
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker teal"><span class="dot"></span>02 · RAG · HOW SEARCH FINDS MEANING</div>
+  <h2 class="slide-title sm">Similar meaning, similar numbers</h2>
+
+  <div style="display:grid;grid-template-columns:0.86fr 1.24fr;gap:28px;flex:1;align-items:center;padding-bottom:8px;">
+    <div class="flex-col gap-16">
+      <p style="font-size:21px;line-height:1.52;color:#e2e8f0;">
+        An <strong style="color:#fbbf24;">embedding</strong> turns text into a list of numbers — like GPS coordinates inside a giant <strong>meaning map</strong>.
+      </p>
+      <p style="font-size:19px;line-height:1.52;color:var(--text-body);">
+        Even when a student uses <em>different words</em>, similar meanings land right next to each other. Our app picks the <strong>closest dots</strong> to the question!
+      </p>
+
+      <div class="card amber" style="padding:18px 20px;">
+        <div style="font-size:13px;font-weight:800;letter-spacing:0.1em;color:#fbbf24;margin-bottom:8px;">KEYWORD VS MEANING SEARCH</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:15px;color:#e2e8f0;">
+          <div><span style="color:#fb7185;font-weight:700;">✗ Exact words:</span> misses “Minimum % to sit exams”</div>
+          <div><span style="color:#2dd4bf;font-weight:700;">✓ Embeddings:</span> matches “Attendance rule” instantly!</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#cbd5e1;">
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:50%;background:#fbbf24;display:inline-block;"></span>Question</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:50%;background:#2dd4bf;display:inline-block;"></span>Closest match (picked!)</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;border-radius:50%;background:#64748b;display:inline-block;"></span>Far away (ignored)</span>
+      </div>
+    </div>
+
+    <!-- Rich 2D Vector Space Plot SVG -->
+    <div class="card" style="padding:18px;background:#0b1424;">
+      <svg viewBox="0 0 640 410" width="100%" style="display:block;">
+        <!-- Subtle Grid -->
+        <defs>
+          <pattern id="vecGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.09)" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="44" y="20" width="576" height="346" rx="14" fill="url(#vecGrid)" stroke="rgba(148,163,184,0.2)"/>
+
+        <!-- Axes Labels -->
+        <text x="332" y="392" text-anchor="middle" fill="#64748b" font-size="13" font-weight="700" font-family="Segoe UI">MEANING DIMENSION 1 →</text>
+        <text x="20" y="195" text-anchor="middle" fill="#64748b" font-size="13" font-weight="700" font-family="Segoe UI" transform="rotate(-90 20 195)">MEANING DIMENSION 2 →</text>
+
+        <!-- Semantic Cluster Halos -->
+        <ellipse cx="205" cy="145" rx="135" ry="96" fill="rgba(45,212,191,0.09)" stroke="rgba(45,212,191,0.34)" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="108" y="68" fill="#5eead4" font-size="12" font-weight="800" font-family="Segoe UI" letter-spacing="1">EXAMS &amp; ATTENDANCE</text>
+
+        <ellipse cx="485" cy="120" rx="95" ry="60" fill="rgba(148,163,184,0.08)" stroke="rgba(148,163,184,0.25)" stroke-dasharray="5 4"/>
+        <text x="485" y="76" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" font-family="Segoe UI" letter-spacing="0.8">CAMPUS LIFE</text>
+
+        <ellipse cx="475" cy="288" rx="98" ry="56" fill="rgba(148,163,184,0.08)" stroke="rgba(148,163,184,0.25)" stroke-dasharray="5 4"/>
+        <text x="475" y="250" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" font-family="Segoe UI" letter-spacing="0.8">FINANCE &amp; FEES</text>
+
+        <!-- Distance lines from Question (195,168) -->
+        <line x1="195" y1="168" x2="178" y2="108" stroke="#2dd4bf" stroke-width="2.5"/>
+        <line x1="195" y1="168" x2="274" y2="146" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="5 3"/>
+        <line x1="195" y1="168" x2="466" y2="116" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 5"/>
+        <line x1="195" y1="168" x2="462" y2="288" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 5"/>
+
+        <!-- Match badge on short wire -->
+        <rect x="115" y="128" width="60" height="20" rx="6" fill="#0d4f4c" stroke="#2dd4bf"/>
+        <text x="145" y="142" text-anchor="middle" fill="#5eead4" font-size="10" font-weight="800" font-family="Consolas">CLOSE ✓</text>
+
+        <!-- Distance badge on far wire -->
+        <rect x="315" y="218" width="52" height="20" rx="6" fill="#1e293b" stroke="#475569"/>
+        <text x="341" y="232" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700" font-family="Consolas">FAR ✗</text>
+
+        <!-- Concentric ring around Question -->
+        <circle cx="195" cy="168" r="76" fill="none" stroke="rgba(251,191,36,0.22)" stroke-width="1.5"/>
+
+        <!-- Chunk dots: close -->
+        <circle cx="178" cy="108" r="10" fill="#2dd4bf"/>
+        <text x="195" y="106" fill="#f8fafc" font-size="14" font-weight="700" font-family="Segoe UI">Attendance rule</text>
+
+        <circle cx="274" cy="146" r="8" fill="#14b8a6"/>
+        <text x="274" y="170" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="600" font-family="Segoe UI">Exam eligibility</text>
+
+        <!-- Chunk dots: far -->
+        <circle cx="466" cy="116" r="9" fill="#64748b"/>
+        <text x="482" y="120" fill="#cbd5e1" font-size="14" font-family="Segoe UI">Canteen menu</text>
+
+        <circle cx="515" cy="142" r="6" fill="#475569"/>
+        <text x="515" y="160" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="Segoe UI">Bus timing</text>
+
+        <circle cx="462" cy="288" r="9" fill="#64748b"/>
+        <text x="478" y="293" fill="#cbd5e1" font-size="14" font-family="Segoe UI">Hostel fees</text>
+
+        <circle cx="496" cy="316" r="6" fill="#475569"/>
+        <text x="496" y="334" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="Segoe UI">Lab deposit</text>
+
+        <!-- Student Question Star Marker -->
+        <circle cx="195" cy="168" r="14" fill="rgba(251,191,36,0.22)"/>
+        <polygon points="195,155 198.5,163.5 208,164.5 201,170.5 203,180 195,175 187,180 189,170.5 182,164.5 191.5,163.5" fill="#fbbf24"/>
+        <rect x="92" y="190" width="206" height="28" rx="8" fill="#f59e0b"/>
+        <text x="195" y="209" text-anchor="middle" fill="#08121f" font-size="13" font-weight="800" font-family="Segoe UI">“Minimum % to sit exams”</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="footnote">Simplified to two dimensions for the picture. Real embeddings have hundreds or thousands of dimensions.</div>
+  <div class="slide-footer">
+    <span>Part 02 · RAG</span>
+    <span class="pg">11 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 12 — THE RAG PIPELINE (DUAL-TRACK ARCHITECTURE)
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker teal"><span class="dot"></span>02 · RAG · END-TO-END ARCHITECTURE</div>
+  <h2 class="slide-title sm">The RAG pipeline in six steps</h2>
+
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding-bottom:14px;">
+    <!-- Lane 1: Offline Indexing -->
+    <div style="background:rgba(13,22,38,0.88);border:1px solid rgba(245,158,11,0.32);border-radius:20px;padding:22px 26px;position:relative;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <span class="pill amber">PHASE A · INDEXING (ONCE, WHEN A DOCUMENT IS UPLOADED)</span>
+        <span style="font-size:13px;color:#fde68a;font-weight:600;">Offline preparation</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;">
+        <div class="card" style="padding:18px;display:flex;align-items:center;gap:14px;background:#101c30;">
+          <div class="icon-box amber">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;color:#fbbf24;font-weight:800;">STEP 1</div>
+            <div style="font-size:19px;font-weight:800;">Split PDF into chunks</div>
+            <div style="font-size:13px;color:#94a3b8;">800 chars · 150 overlap</div>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:26px;color:#fbbf24;font-weight:800;">→</div>
+        <div class="card" style="padding:18px;display:flex;align-items:center;gap:14px;background:#101c30;">
+          <div class="icon-box amber">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="8" r="2" fill="currentColor"/><circle cx="14" cy="6" r="2" fill="currentColor"/><circle cx="18" cy="14" r="2" fill="currentColor"/><circle cx="9" cy="17" r="2" fill="currentColor"/><path d="M6 8l8-2 4 8-9 3z" opacity="0.5"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;color:#fbbf24;font-weight:800;">STEP 2</div>
+            <div style="font-size:19px;font-weight:800;">Embed each chunk</div>
+            <div style="font-size:13px;color:#94a3b8;">Text → number vector</div>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:26px;color:#fbbf24;font-weight:800;">→</div>
+        <div class="card amber" style="padding:18px;display:flex;align-items:center;gap:14px;">
+          <div class="icon-box amber">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/><path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;color:#fbbf24;font-weight:800;">STEP 3</div>
+            <div style="font-size:19px;font-weight:800;">Vector Store</div>
+            <div style="font-size:13px;color:#fde68a;">Ready to search fast</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Connecting vertical arrow right aligned with Step 3 -> Step 5 -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:-10px 0;">
+      <svg width="36" height="44" viewBox="0 0 36 44">
+        <line x1="18" y1="2" x2="18" y2="34" stroke="#2dd4bf" stroke-width="3" stroke-dasharray="5 3"/>
+        <polygon points="10,30 18,42 26,30" fill="#2dd4bf"/>
+      </svg>
+      <span class="pill teal">Stored vectors are searched every time a student asks a question</span>
+    </div>
+
+    <!-- Lane 2: Online Query -->
+    <div style="background:rgba(13,22,38,0.88);border:1px solid rgba(45,212,191,0.34);border-radius:20px;padding:22px 26px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <span class="pill teal">PHASE B · ANSWERING (EVERY TIME A STUDENT ASKS)</span>
+        <span style="font-size:13px;color:#99f6e4;font-weight:600;">Real-time query</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:center;">
+        <div class="card" style="padding:18px;display:flex;align-items:center;gap:14px;background:#101c30;">
+          <div class="icon-box teal">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;color:#2dd4bf;font-weight:800;">STEP 4</div>
+            <div style="font-size:19px;font-weight:800;">Embed the question</div>
+            <div style="font-size:13px;color:#94a3b8;">Same vector space</div>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:26px;color:#2dd4bf;font-weight:800;">→</div>
+        <div class="card teal" style="padding:18px;display:flex;align-items:center;gap:14px;">
+          <div class="icon-box teal">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;color:#2dd4bf;font-weight:800;">STEP 5</div>
+            <div style="font-size:19px;font-weight:800;">Find closest chunks</div>
+            <div style="font-size:13px;color:#99f6e4;">Top matching passages</div>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:26px;color:#2dd4bf;font-weight:800;">→</div>
+        <div class="card" style="padding:18px;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#0f2942,#101c30);border-color:rgba(56,189,248,0.45);">
+          <div class="icon-box" style="background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.34);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;color:#7dd3fc;font-weight:800;">STEP 6</div>
+            <div style="font-size:19px;font-weight:800;">Send to LLM</div>
+            <div style="font-size:13px;color:#bae6fd;">Grounded answer + cites</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">Key insight: your PDF is indexed once, then queried hundreds of times in milliseconds.</div>
+  <div class="slide-footer">
+    <span>Part 02 · RAG</span>
+    <span class="pg">12 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 13 — DEMO 1: RAG APP
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker teal"><span class="dot"></span>02 · RAG · LIVE DEMO 1</div>
+  <h2 class="slide-title sm">Try it yourself: our RAG app</h2>
+
+  <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:36px;flex:1;align-items:center;padding-bottom:8px;">
+    <div class="flex-col gap-14">
+      <div class="step-row">
+        <div class="step-num teal">1</div>
+        <div class="step-name">Upload</div>
+        <div class="step-desc">Load the sample college rules PDF into the app.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num teal">2</div>
+        <div class="step-name">Ask without RAG</div>
+        <div class="step-desc">Watch the generic answer — not from our rules.</div>
+      </div>
+      <div class="step-row" style="border-color:rgba(45,212,191,0.45);background:linear-gradient(90deg,rgba(45,212,191,0.12),rgba(20,33,54,0.9));">
+        <div class="step-num teal">3</div>
+        <div class="step-name">Ask with RAG</div>
+        <div class="step-desc">Uses the exact PDF rules and <strong style="color:#5eead4;">cites source chunks</strong>.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num teal">4</div>
+        <div class="step-name">Open the prompt</div>
+        <div class="step-desc">Peek under the hood to see the exact prompt sent to Gemini.</div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <span class="pill slate">Next.js</span>
+        <span class="pill teal">Google Gemini</span>
+        <span class="pill amber">Fictional sample rules PDF</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div class="qr-card">
+        <div class="qr-label" style="display:inline-flex;align-items:center;gap:6px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          Scan on your phone
+        </div>
+        <svg class="qr-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><rect width="33" height="33" fill="#ffffff"/><path fill="none" stroke="#0B1526" stroke-width="1.02" d="M2 2.5 L9 2.5 M10 2.5 L11 2.5 M12 2.5 L14 2.5 M16 2.5 L20 2.5 M24 2.5 L31 2.5 M2 3.5 L3 3.5 M8 3.5 L9 3.5 M10 3.5 L11 3.5 M13 3.5 L15 3.5 M18 3.5 L21 3.5 M22 3.5 L23 3.5 M24 3.5 L25 3.5 M30 3.5 L31 3.5 M2 4.5 L3 4.5 M4 4.5 L7 4.5 M8 4.5 L9 4.5 M12 4.5 L13 4.5 M16 4.5 L19 4.5 M24 4.5 L25 4.5 M26 4.5 L29 4.5 M30 4.5 L31 4.5 M2 5.5 L3 5.5 M4 5.5 L7 5.5 M8 5.5 L9 5.5 M11 5.5 L13 5.5 M14 5.5 L16 5.5 M17 5.5 L18 5.5 M19 5.5 L20 5.5 M22 5.5 L23 5.5 M24 5.5 L25 5.5 M26 5.5 L29 5.5 M30 5.5 L31 5.5 M2 6.5 L3 6.5 M4 6.5 L7 6.5 M8 6.5 L9 6.5 M15 6.5 L16 6.5 M21 6.5 L23 6.5 M24 6.5 L25 6.5 M26 6.5 L29 6.5 M30 6.5 L31 6.5 M2 7.5 L3 7.5 M8 7.5 L9 7.5 M12 7.5 L15 7.5 M16 7.5 L17 7.5 M20 7.5 L21 7.5 M24 7.5 L25 7.5 M30 7.5 L31 7.5 M2 8.5 L9 8.5 M10 8.5 L11 8.5 M12 8.5 L13 8.5 M14 8.5 L15 8.5 M16 8.5 L17 8.5 M18 8.5 L19 8.5 M20 8.5 L21 8.5 M22 8.5 L23 8.5 M24 8.5 L31 8.5 M11 9.5 L13 9.5 M15 9.5 L16 9.5 M18 9.5 L19 9.5 M20 9.5 L23 9.5 M3 10.5 L4 10.5 M8 10.5 L12 10.5 M13 10.5 L14 10.5 M16 10.5 L20 10.5 M23 10.5 L24 10.5 M29 10.5 L31 10.5 M2 11.5 L3 11.5 M5 11.5 L8 11.5 M9 11.5 L10 11.5 M12 11.5 L14 11.5 M15 11.5 L19 11.5 M21 11.5 L22 11.5 M25 11.5 L28 11.5 M29 11.5 L30 11.5 M2 12.5 L3 12.5 M4 12.5 L5 12.5 M6 12.5 L9 12.5 M10 12.5 L13 12.5 M15 12.5 L16 12.5 M17 12.5 L18 12.5 M19 12.5 L21 12.5 M23 12.5 L25 12.5 M27 12.5 L29 12.5 M4 13.5 L8 13.5 M9 13.5 L10 13.5 M13 13.5 L18 13.5 M20 13.5 L23 13.5 M24 13.5 L25 13.5 M26 13.5 L27 13.5 M7 14.5 L10 14.5 M11 14.5 L13 14.5 M14 14.5 L15 14.5 M16 14.5 L17 14.5 M18 14.5 L19 14.5 M23 14.5 L25 14.5 M27 14.5 L28 14.5 M29 14.5 L30 14.5 M3 15.5 L4 15.5 M6 15.5 L8 15.5 M16 15.5 L19 15.5 M20 15.5 L23 15.5 M24 15.5 L25 15.5 M26 15.5 L28 15.5 M30 15.5 L31 15.5 M3 16.5 L4 16.5 M5 16.5 L9 16.5 M10 16.5 L11 16.5 M12 16.5 L13 16.5 M15 16.5 L18 16.5 M20 16.5 L21 16.5 M22 16.5 L24 16.5 M25 16.5 L26 16.5 M2 17.5 L4 17.5 M5 17.5 L7 17.5 M9 17.5 L11 17.5 M12 17.5 L14 17.5 M16 17.5 L17 17.5 M18 17.5 L19 17.5 M20 17.5 L21 17.5 M23 17.5 L24 17.5 M26 17.5 L31 17.5 M2 18.5 L3 18.5 M4 18.5 L5 18.5 M6 18.5 L10 18.5 M11 18.5 L18 18.5 M19 18.5 L22 18.5 M25 18.5 L26 18.5 M27 18.5 L29 18.5 M30 18.5 L31 18.5 M2 19.5 L3 19.5 M4 19.5 L6 19.5 M7 19.5 L8 19.5 M10 19.5 L11 19.5 M13 19.5 L14 19.5 M15 19.5 L16 19.5 M18 19.5 L19 19.5 M20 19.5 L22 19.5 M24 19.5 L29 19.5 M30 19.5 L31 19.5 M2 20.5 L4 20.5 M6 20.5 L7 20.5 M8 20.5 L9 20.5 M11 20.5 L15 20.5 M16 20.5 L17 20.5 M18 20.5 L23 20.5 M26 20.5 L28 20.5 M30 20.5 L31 20.5 M2 21.5 L3 21.5 M4 21.5 L5 21.5 M6 21.5 L8 21.5 M9 21.5 L11 21.5 M15 21.5 L16 21.5 M17 21.5 L19 21.5 M22 21.5 L28 21.5 M30 21.5 L31 21.5 M2 22.5 L3 22.5 M4 22.5 L10 22.5 M13 22.5 L14 22.5 M15 22.5 L17 22.5 M19 22.5 L20 22.5 M21 22.5 L29 22.5 M30 22.5 L31 22.5 M10 23.5 L11 23.5 M12 23.5 L13 23.5 M15 23.5 L16 23.5 M17 23.5 L18 23.5 M19 23.5 L21 23.5 M22 23.5 L23 23.5 M26 23.5 L29 23.5 M2 24.5 L9 24.5 M10 24.5 L12 24.5 M17 24.5 L18 24.5 M19 24.5 L20 24.5 M21 24.5 L23 24.5 M24 24.5 L25 24.5 M26 24.5 L27 24.5 M2 25.5 L3 25.5 M8 25.5 L9 25.5 M12 25.5 L13 25.5 M14 25.5 L15 25.5 M16 25.5 L17 25.5 M18 25.5 L19 25.5 M21 25.5 L23 25.5 M26 25.5 L28 25.5 M29 25.5 L30 25.5 M2 26.5 L3 26.5 M4 26.5 L7 26.5 M8 26.5 L9 26.5 M12 26.5 L14 26.5 M17 26.5 L27 26.5 M30 26.5 L31 26.5 M2 27.5 L3 27.5 M4 27.5 L7 27.5 M8 27.5 L9 27.5 M12 27.5 L13 27.5 M14 27.5 L15 27.5 M16 27.5 L17 27.5 M20 27.5 L23 27.5 M25 27.5 L26 27.5 M27 27.5 L28 27.5 M29 27.5 L30 27.5 M2 28.5 L3 28.5 M4 28.5 L7 28.5 M8 28.5 L9 28.5 M13 28.5 L15 28.5 M16 28.5 L18 28.5 M19 28.5 L20 28.5 M21 28.5 L27 28.5 M28 28.5 L30 28.5 M2 29.5 L3 29.5 M8 29.5 L9 29.5 M10 29.5 L13 29.5 M14 29.5 L15 29.5 M18 29.5 L19 29.5 M23 29.5 L25 29.5 M26 29.5 L29 29.5 M30 29.5 L31 29.5 M2 30.5 L9 30.5 M11 30.5 L15 30.5 M17 30.5 L18 30.5 M19 30.5 L20 30.5 M21 30.5 L22 30.5 M26 30.5 L27 30.5 M28 30.5 L29 30.5"/></svg>
+        <a href="https://mvcragdemo.vercel.app" target="_blank" class="qr-url" style="text-decoration:none;">mvcragdemo.vercel.app ↗</a>
+        <div style="font-size:11.5px;color:#64748b;font-weight:600;">On phone? Tap the URL above!</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Part 02 · RAG Demo</span>
+    <span class="pg">13 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 14 — WHAT CAN GO WRONG WITH RAG
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>02 · RAG · COMMON PITFALLS &amp; FIXES</div>
+  <h2 class="slide-title sm">What can go wrong with RAG</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px;flex:1;align-items:stretch;padding-bottom:8px;">
+    <!-- Pitfall 1 -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:16px;margin-bottom:18px;height:146px;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 280 106" width="100%">
+          <!-- Right doc (ignored) -->
+          <rect x="20" y="20" width="96" height="66" rx="10" fill="rgba(45,212,191,0.08)" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="68" y="49" text-anchor="middle" fill="#5eead4" font-size="11" font-weight="700" font-family="Segoe UI">Attendance</text>
+          <text x="68" y="66" text-anchor="middle" fill="#64748b" font-size="10" font-family="Segoe UI">(missed)</text>
+          <!-- Wrong doc (picked) -->
+          <rect x="142" y="24" width="108" height="62" rx="10" fill="rgba(244,63,94,0.12)" stroke="#fb7185" stroke-width="2"/>
+          <text x="196" y="51" text-anchor="middle" fill="#fda4af" font-size="11.5" font-weight="800" font-family="Segoe UI">Hostel Fees</text>
+          <text x="196" y="68" text-anchor="middle" fill="#fb7185" font-size="10" font-weight="700" font-family="Segoe UI">(picked ✗)</text>
+          <!-- Magnifier cleanly off corner -->
+          <circle cx="250" cy="24" r="12" fill="#0a1220" stroke="#fbbf24" stroke-width="2.8"/>
+          <line x1="259" y1="33" x2="269" y2="43" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 style="font-size:24px;font-weight:800;margin-bottom:8px;">Wrong chunk</h3>
+      <p style="font-size:16px;color:var(--text-body);line-height:1.48;flex:1;">The search picks an unrelated section, so even a smart LLM produces a wrong answer.</p>
+      <div style="margin-top:14px;padding:10px 14px;border-radius:10px;background:rgba(45,212,191,0.10);border:1px solid rgba(45,212,191,0.28);font-size:13px;color:#99f6e4;">
+        <strong>Fix:</strong> Better embeddings, hybrid search &amp; top-k tuning
+      </div>
+    </div>
+
+    <!-- Pitfall 2 -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:16px;margin-bottom:18px;height:146px;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 280 106" width="100%">
+          <rect x="16" y="26" width="112" height="54" rx="10" fill="#142136" stroke="#475569" stroke-width="1.5"/>
+          <text x="72" y="49" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700" font-family="Segoe UI">“75% required”</text>
+          <text x="72" y="66" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="Segoe UI">Chunk 1</text>
+
+          <rect x="152" y="26" width="112" height="54" rx="10" fill="#142136" stroke="#475569" stroke-width="1.5"/>
+          <text x="208" y="49" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="700" font-family="Segoe UI">“except medical!”</text>
+          <text x="208" y="66" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="Segoe UI">Chunk 2</text>
+
+          <!-- Dashed cut line -->
+          <line x1="140" y1="8" x2="140" y2="98" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4"/>
+          <circle cx="140" cy="18" r="10" fill="#f59e0b"/>
+          <text x="140" y="22" text-anchor="middle" fill="#08121f" font-size="12" font-weight="900">✂</text>
+        </svg>
+      </div>
+      <h3 style="font-size:24px;font-weight:800;margin-bottom:8px;">Split sentences</h3>
+      <p style="font-size:16px;color:var(--text-body);line-height:1.48;flex:1;">A rule sliced right across two chunks loses its exception or changes its meaning completely.</p>
+      <div style="margin-top:14px;padding:10px 14px;border-radius:10px;background:rgba(45,212,191,0.10);border:1px solid rgba(45,212,191,0.28);font-size:13px;color:#99f6e4;">
+        <strong>Fix:</strong> Overlap chunks (e.g., 150 chars) &amp; split on paragraphs
+      </div>
+    </div>
+
+    <!-- Pitfall 3 -->
+    <div class="card" style="display:flex;flex-direction:column;">
+      <div style="background:#0a1220;border:1px solid var(--border-subtle);border-radius:14px;padding:16px;margin-bottom:18px;height:146px;display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 280 106" width="100%">
+          <!-- Scanned image page -->
+          <rect x="28" y="14" width="76" height="78" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="2" transform="rotate(-4 66 53)"/>
+          <rect x="40" y="26" width="52" height="32" rx="4" fill="#334155" transform="rotate(-4 66 53)"/>
+          <circle cx="52" cy="36" r="4" fill="#fbbf24"/>
+          <polygon points="40,58 58,42 74,52 92,46 92,58" fill="#475569"/>
+          <text x="66" y="76" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="800" font-family="Segoe UI">IMAGE ONLY</text>
+
+          <path d="M120 53 H156" stroke="#fb7185" stroke-width="2.5"/>
+          <polygon points="152,48 162,53 152,58" fill="#fb7185"/>
+
+          <!-- Empty text box -->
+          <rect x="172" y="22" width="84" height="62" rx="10" fill="#0d1626" stroke="#fb7185" stroke-dasharray="5 3" stroke-width="2"/>
+          <text x="214" y="50" text-anchor="middle" fill="#fda4af" font-size="13" font-family="Consolas" font-weight="700">“ ”</text>
+          <text x="214" y="68" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="Segoe UI">0 text extracted</text>
+        </svg>
+      </div>
+      <h3 style="font-size:24px;font-weight:800;margin-bottom:8px;">Scanned PDFs</h3>
+      <p style="font-size:16px;color:var(--text-body);line-height:1.48;flex:1;">A scanned notice is just a picture. Without text extraction, the retriever sees an empty document.</p>
+      <div style="margin-top:14px;padding:10px 14px;border-radius:10px;background:rgba(45,212,191,0.10);border:1px solid rgba(45,212,191,0.28);font-size:13px;color:#99f6e4;">
+        <strong>Fix:</strong> Run OCR (or vision extraction) before chunking
+      </div>
+    </div>
+  </div>
+
+  <div class="card amber" style="padding:14px 22px;margin-bottom:26px;display:flex;align-items:center;gap:12px;">
+    <span style="font-size:20px;">🛡️</span>
+    <span style="font-size:17px;color:#fef3c7;"><strong>Golden rule:</strong> Always check the source chunks the app shows you before trusting an answer.</span>
+  </div>
+
+  <div class="slide-footer">
+    <span>Part 02 · RAG</span>
+    <span class="pg">14 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 15 — PART 03 DIVIDER
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide divider">
+  <div class="divider-grid">
+    <div>
+      <div class="divider-part">PART 03 · 12 MIN + DEMO</div>
+      <h2 class="divider-title" style="font-size:56px;">MCP:<br/>Model Context<br/>Protocol</h2>
+      <p class="divider-sub">A common, open way for an AI application to connect to <strong style="color:#fff;">tools and live data</strong>.</p>
+    </div>
+    <div class="divider-art">
+      <img src="assets-opt/part3-mcp.jpg" alt="Universal USB-C style hub connecting globe, database, calendar, and AI chat icons" style="width:94%;height:auto;" />
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Part 03 · MCP</span>
+    <span class="pg">15 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 16 — TOO MANY CUSTOM CONNECTIONS (SPAGHETTI M x N)
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>03 · MCP · THE PROBLEM</div>
+  <h2 class="slide-title sm">Too many custom connections (M × N)</h2>
+
+  <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:26px;flex:1;align-items:center;padding-bottom:8px;">
+    <!-- Messy spaghetti SVG -->
+    <div class="card rose" style="padding:20px 24px;background:#0b1424;">
+      <svg viewBox="0 0 680 370" width="100%" style="display:block;">
+        <!-- Column Headers -->
+        <text x="90" y="28" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="800" font-family="Segoe UI">AI APPS (M = 3)</text>
+        <text x="590" y="28" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="800" font-family="Segoe UI">SERVICES (N = 3)</text>
+
+        <!-- 9 Messy crisscrossing wires -->
+        <g fill="none" stroke-width="2.5" opacity="0.82">
+          <!-- From Chat app (170,92) -->
+          <path d="M170 92 C290 92, 390 92, 510 92" stroke="#fb7185"/>
+          <path d="M170 92 C310 60, 390 198, 510 198" stroke="#f59e0b" stroke-dasharray="6 4"/>
+          <path d="M170 92 C290 130, 370 304, 510 304" stroke="#a78bfa"/>
+          <!-- From Coding tool (170,198) -->
+          <path d="M170 198 C295 220, 375 72, 510 92" stroke="#38bdf8" stroke-dasharray="5 3"/>
+          <path d="M170 198 C300 198, 390 198, 510 198" stroke="#fb7185"/>
+          <path d="M170 198 C320 175, 385 320, 510 304" stroke="#f59e0b"/>
+          <!-- From Study bot (170,304) -->
+          <path d="M170 304 C280 265, 395 130, 510 92" stroke="#a78bfa" stroke-dasharray="6 4"/>
+          <path d="M170 304 C330 290, 380 180, 510 198" stroke="#38bdf8"/>
+          <path d="M170 304 C290 304, 390 304, 510 304" stroke="#fb7185" stroke-dasharray="4 3"/>
+        </g>
+
+        <!-- Warning badge right in tangle -->
+        <rect x="275" y="170" width="130" height="36" rx="18" fill="#1e0f17" stroke="#f43f5e" stroke-width="2"/>
+        <text x="340" y="193" text-anchor="middle" fill="#fda4af" font-size="13" font-weight="800" font-family="Segoe UI">9 custom APIs</text>
+
+        <!-- Left App nodes -->
+        <rect x="14" y="64" width="156" height="56" rx="14" fill="#142136" stroke="#475569" stroke-width="2"/>
+        <text x="92" y="98" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700" font-family="Segoe UI">Chat app</text>
+
+        <rect x="14" y="170" width="156" height="56" rx="14" fill="#142136" stroke="#475569" stroke-width="2"/>
+        <text x="92" y="204" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700" font-family="Segoe UI">Coding tool</text>
+
+        <rect x="14" y="276" width="156" height="56" rx="14" fill="#142136" stroke="#475569" stroke-width="2"/>
+        <text x="92" y="310" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700" font-family="Segoe UI">Study bot</text>
+
+        <!-- Right Service nodes -->
+        <rect x="510" y="64" width="156" height="56" rx="14" fill="#142136" stroke="#fbbf24" stroke-width="2"/>
+        <text x="588" y="98" text-anchor="middle" fill="#fde68a" font-size="18" font-weight="700" font-family="Segoe UI">Search</text>
+
+        <rect x="510" y="170" width="156" height="56" rx="14" fill="#142136" stroke="#fbbf24" stroke-width="2"/>
+        <text x="588" y="204" text-anchor="middle" fill="#fde68a" font-size="18" font-weight="700" font-family="Segoe UI">Calendar</text>
+
+        <rect x="510" y="276" width="156" height="56" rx="14" fill="#142136" stroke="#fbbf24" stroke-width="2"/>
+        <text x="588" y="310" text-anchor="middle" fill="#fde68a" font-size="18" font-weight="700" font-family="Segoe UI">Database</text>
+      </svg>
+    </div>
+
+    <!-- Scale explosion right panel -->
+    <div class="flex-col gap-18" style="gap:18px;">
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;letter-spacing:0.12em;color:#fda4af;margin-bottom:8px;">WHY IT DOES NOT SCALE</div>
+        <div style="font-size:52px;font-weight:900;color:#fff;line-height:1;margin-bottom:8px;">3 × 3 = <span style="color:#fb7185;">9</span></div>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.45;">Every app must write and maintain its own custom connector for every single tool.</p>
+      </div>
+
+      <div class="card rose">
+        <div style="font-size:13px;font-weight:700;letter-spacing:0.1em;color:#fda4af;margin-bottom:12px;">WHAT HAPPENS AS ECOSYSTEM GROWS?</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px;">
+              <span>3 apps × 3 tools</span><strong class="mono" style="color:#fda4af;">9 links</strong>
+            </div>
+            <div style="height:12px;border-radius:99px;background:#0a1220;"><div style="width:9%;height:100%;background:#fbbf24;border-radius:99px;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px;">
+              <span>5 apps × 5 tools</span><strong class="mono" style="color:#fda4af;">25 links</strong>
+            </div>
+            <div style="height:12px;border-radius:99px;background:#0a1220;"><div style="width:25%;height:100%;background:#f97316;border-radius:99px;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:15px;margin-bottom:5px;">
+              <span>10 apps × 10 tools</span><strong class="mono" style="color:#fb7185;">100 links!</strong>
+            </div>
+            <div style="height:12px;border-radius:99px;background:#0a1220;"><div style="width:100%;height:100%;background:#f43f5e;border-radius:99px;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:15px;color:#cbd5e1;padding:12px 16px;background:rgba(20,33,54,0.8);border-radius:12px;border-left:3px solid #fb7185;">
+        Just like old phones needing a different charger cable for every brand!
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">Next slide: how one universal port collapses 100 custom links down to 20.</div>
+  <div class="slide-footer">
+    <span>Part 03 · MCP</span>
+    <span class="pg">16 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 17 — MCP IS LIKE A USB-C PORT FOR AI (M + N)
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker teal"><span class="dot"></span>03 · MCP · THE SOLUTION</div>
+  <h2 class="slide-title sm">MCP is like a USB-C port for AI</h2>
+
+  <!-- Clean Hub Diagram -->
+  <div class="card teal" style="padding:26px 28px;background:#0b1424;margin-bottom:22px;">
+    <svg viewBox="0 0 1080 286" width="100%" style="display:block;">
+      <!-- Connector wires left -> hub -->
+      <path d="M225 58 C315 58, 345 143, 420 143" fill="none" stroke="#2dd4bf" stroke-width="4"/>
+      <path d="M225 143 L420 143" fill="none" stroke="#2dd4bf" stroke-width="4"/>
+      <path d="M225 228 C315 228, 345 143, 420 143" fill="none" stroke="#2dd4bf" stroke-width="4"/>
+
+      <!-- Connector wires hub -> right -->
+      <path d="M660 143 C735 143, 765 58, 855 58" fill="none" stroke="#fbbf24" stroke-width="4"/>
+      <path d="M660 143 L855 143" fill="none" stroke="#fbbf24" stroke-width="4"/>
+      <path d="M660 143 C735 143, 765 228, 855 228" fill="none" stroke="#fbbf24" stroke-width="4"/>
+
+      <!-- Plug circles -->
+      <circle cx="420" cy="143" r="8" fill="#2dd4bf"/>
+      <circle cx="660" cy="143" r="8" fill="#fbbf24"/>
+
+      <!-- Center MCP Hub -->
+      <rect x="424" y="68" width="232" height="150" rx="28" fill="url(#hubGrad)" stroke="#5eead4" stroke-width="3"/>
+      <defs>
+        <linearGradient id="hubGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0f766e"/>
+          <stop offset="100%" stop-color="#0d4f4c"/>
+        </linearGradient>
+      </defs>
+      <!-- USB-C port glyph -->
+      <rect x="502" y="92" width="76" height="24" rx="12" fill="#071e22" stroke="#fbbf24" stroke-width="2.5"/>
+      <rect x="518" y="101" width="44" height="6" rx="3" fill="#fbbf24"/>
+
+      <text x="540" y="160" text-anchor="middle" fill="#ffffff" font-size="38" font-weight="900" font-family="Segoe UI">MCP</text>
+      <text x="540" y="188" text-anchor="middle" fill="#ccfbf1" font-size="16" font-weight="600" font-family="Segoe UI">One standard connection</text>
+
+      <!-- Left App Pills -->
+      <rect x="20" y="28" width="205" height="60" rx="15" fill="#142136" stroke="#2dd4bf" stroke-width="2"/>
+      <text x="122" y="64" text-anchor="middle" fill="#f8fafc" font-size="21" font-weight="700" font-family="Segoe UI">Chat app</text>
+
+      <rect x="20" y="113" width="205" height="60" rx="15" fill="#142136" stroke="#2dd4bf" stroke-width="2"/>
+      <text x="122" y="149" text-anchor="middle" fill="#f8fafc" font-size="21" font-weight="700" font-family="Segoe UI">Coding tool</text>
+
+      <rect x="20" y="198" width="205" height="60" rx="15" fill="#142136" stroke="#2dd4bf" stroke-width="2"/>
+      <text x="122" y="234" text-anchor="middle" fill="#f8fafc" font-size="21" font-weight="700" font-family="Segoe UI">Study bot</text>
+
+      <!-- Right Tool Pills -->
+      <rect x="855" y="28" width="205" height="60" rx="15" fill="#142136" stroke="#fbbf24" stroke-width="2"/>
+      <text x="958" y="64" text-anchor="middle" fill="#fde68a" font-size="21" font-weight="700" font-family="Segoe UI">Search</text>
+
+      <rect x="855" y="113" width="205" height="60" rx="15" fill="#142136" stroke="#fbbf24" stroke-width="2"/>
+      <text x="958" y="149" text-anchor="middle" fill="#fde68a" font-size="21" font-weight="700" font-family="Segoe UI">Calendar</text>
+
+      <rect x="855" y="198" width="205" height="60" rx="15" fill="#142136" stroke="#fbbf24" stroke-width="2"/>
+      <text x="958" y="234" text-anchor="middle" fill="#fde68a" font-size="21" font-weight="700" font-family="Segoe UI">Database</text>
+    </svg>
+  </div>
+
+  <!-- Before / After math comparison cards -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:18px;">
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px;">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#94a3b8;letter-spacing:0.08em;">3 APPS + 3 TOOLS</div>
+        <div style="font-size:32px;font-weight:900;color:#2dd4bf;">3 + 3 = 6</div>
+      </div>
+      <span class="pill rose">was 9</span>
+    </div>
+
+    <div class="card amber" style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px;">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#fde68a;letter-spacing:0.08em;">10 APPS + 10 TOOLS</div>
+        <div style="font-size:32px;font-weight:900;color:#fbbf24;">10 + 10 = 20</div>
+      </div>
+      <span class="pill rose">was 100!</span>
+    </div>
+
+    <div class="card" style="padding:18px 22px;display:flex;align-items:center;gap:14px;">
+      <span style="font-size:28px;">🔌</span>
+      <div style="font-size:16px;color:#e2e8f0;line-height:1.42;">Build a tool <strong>once</strong> as an MCP server → <strong>every</strong> MCP-ready AI app can plug right in.</div>
+    </div>
+  </div>
+
+  <div class="footnote">MCP is an open standard introduced by Anthropic in 2024.</div>
+  <div class="slide-footer">
+    <span>Part 03 · MCP</span>
+    <span class="pg">17 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 18 — HOST, CLIENT & SERVER
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>03 · MCP · ARCHITECTURE</div>
+  <h2 class="slide-title sm">Host, client and server</h2>
+
+  <!-- Layered Architecture Diagram -->
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-bottom:10px;">
+    <div style="display:grid;grid-template-columns:1.55fr 180px 1fr;align-items:center;">
+      <!-- OUTER HOST BOX -->
+      <div style="background:rgba(15,29,51,0.92);border:2.5px solid #2dd4bf;border-radius:26px;padding:24px 28px;position:relative;">
+        <div style="position:absolute;top:-15px;left:28px;background:#0d4f4c;border:2px solid #2dd4bf;color:#fff;font-size:13px;font-weight:800;letter-spacing:0.1em;padding:4px 14px;border-radius:999px;">
+          HOST · The app you see (chat app / IDE)
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 48px 1fr;align-items:center;margin-top:16px;">
+          <!-- LLM inside Host -->
+          <div class="card" style="padding:22px;background:#0a1220;border-color:rgba(56,189,248,0.45);text-align:center;">
+            <div class="icon-box" style="margin:0 auto 12px;background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.34);">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </div>
+            <div style="font-size:22px;font-weight:800;margin-bottom:6px;">LLM Model</div>
+            <div style="font-size:14px;color:#94a3b8;line-height:1.4;">Asks: “Please call<br/>web search tool”</div>
+          </div>
+
+          <div style="text-align:center;color:#fbbf24;font-size:26px;font-weight:800;">↔</div>
+
+          <!-- MCP Client inside Host -->
+          <div class="card amber" style="padding:22px;text-align:center;">
+            <div class="icon-box amber" style="margin:0 auto 12px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v4a6 6 0 0 1-12 0V8z"/></svg>
+            </div>
+            <div style="font-size:22px;font-weight:800;margin-bottom:6px;">MCP Client</div>
+            <div style="font-size:14px;color:#fde68a;line-height:1.4;">Lives inside Host.<br/>Talks to 1 server.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wire between Client and Server -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 10px;">
+        <div class="mono" style="font-size:11px;font-weight:700;color:#2dd4bf;text-align:center;">TOOL CALL →</div>
+        <div style="width:100%;height:4px;background:linear-gradient(90deg,#fbbf24,#2dd4bf);border-radius:99px;"></div>
+        <div class="mono" style="font-size:11px;font-weight:700;color:#fbbf24;text-align:center;">← RESULTS</div>
+        <span class="pill slate" style="font-size:11px;">MCP Protocol</span>
+      </div>
+
+      <!-- MCP SERVER BOX -->
+      <div class="card" style="border:2.5px solid #fbbf24;border-radius:26px;padding:28px 26px;text-align:center;background:linear-gradient(160deg,rgba(245,158,11,0.12),rgba(13,22,38,0.96));position:relative;">
+        <div style="position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:#78350f;border:2px solid #fbbf24;color:#fef3c7;font-size:12px;font-weight:800;letter-spacing:0.1em;padding:4px 14px;border-radius:999px;white-space:nowrap;">
+          MCP SERVER
+        </div>
+        <div class="icon-box amber" style="width:62px;height:62px;border-radius:18px;margin:10px auto 14px;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/><path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+        </div>
+        <div style="font-size:28px;font-weight:800;color:#fff;margin-bottom:6px;">Tavily</div>
+        <p style="font-size:16px;color:#fde68a;line-height:1.45;margin-bottom:14px;">Offers live web-search tools over MCP</p>
+        <div class="mono" style="font-size:12px;background:#0a1220;padding:7px 12px;border-radius:8px;color:#cbd5e1;">tavily_search(query)</div>
+      </div>
+    </div>
+
+    <!-- Key Rule Callout -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+      <div class="card rose" style="padding:16px 22px;display:flex;align-items:center;gap:14px;">
+        <span style="font-size:24px;color:#fb7185;font-weight:900;">✗</span>
+        <span style="font-size:17px;color:#e2e8f0;">The LLM <strong>never</strong> calls Tavily directly over the internet.</span>
+      </div>
+      <div class="card teal" style="padding:16px 22px;display:flex;align-items:center;gap:14px;">
+        <span style="font-size:24px;color:#2dd4bf;font-weight:900;">✓</span>
+        <span style="font-size:17px;color:#e2e8f0;">The <strong>Host</strong> stays in control and routes every request via its MCP Client.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">Security bonus: because the Host approves tool calls, you decide which tools an AI is allowed to use.</div>
+  <div class="slide-footer">
+    <span>Part 03 · MCP</span>
+    <span class="pg">18 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 19 — ONE QUESTION, STEP BY STEP
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>03 · MCP · TRACE A REAL REQUEST</div>
+  <h2 class="slide-title sm">One question, step by step</h2>
+
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-bottom:10px;">
+    <div style="display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr 24px 1fr 24px 1fr;align-items:stretch;">
+      <!-- Step 1 -->
+      <div class="card" style="padding:20px 16px;display:flex;flex-direction:column;border-top:4px solid #f59e0b;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span class="pill amber" style="font-size:11px;">1 · USER</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h3 style="font-size:19px;font-weight:800;margin-bottom:10px;line-height:1.25;">You ask a live question</h3>
+        <div style="margin-top:auto;background:#0a1220;border:1px solid var(--border-subtle);border-radius:10px;padding:10px;font-size:13px;color:#fde68a;font-family:var(--font-mono);line-height:1.4;">
+          "What are the latest AI rules in India?"
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:22px;font-weight:900;">→</div>
+
+      <!-- Step 2 -->
+      <div class="card" style="padding:20px 16px;display:flex;flex-direction:column;border-top:4px solid #38bdf8;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span class="pill slate" style="font-size:11px;color:#7dd3fc;">2 · LLM</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><circle cx="9" cy="9" r="2" fill="#0a1220"/><circle cx="15" cy="15" r="2" fill="#0a1220"/></svg>
+        </div>
+        <h3 style="font-size:19px;font-weight:800;margin-bottom:10px;line-height:1.25;">Model picks a tool</h3>
+        <div style="margin-top:auto;background:#0a1220;border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:10px;font-size:12px;color:#bae6fd;font-family:var(--font-mono);line-height:1.4;">
+          tavily_search(<br/>&nbsp;q:"India AI rules"<br/>)
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:22px;font-weight:900;">→</div>
+
+      <!-- Step 3 -->
+      <div class="card" style="padding:20px 16px;display:flex;flex-direction:column;border-top:4px solid #2dd4bf;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span class="pill teal" style="font-size:11px;">3 · CLIENT</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v4a6 6 0 0 1-12 0V8z"/></svg>
+        </div>
+        <h3 style="font-size:19px;font-weight:800;margin-bottom:10px;line-height:1.25;">App sends via MCP</h3>
+        <div style="margin-top:auto;background:#0a1220;border:1px solid rgba(45,212,191,0.28);border-radius:10px;padding:10px;font-size:12px;color:#99f6e4;font-family:var(--font-mono);line-height:1.4;">
+          JSON-RPC →<br/>hosted MCP<br/>server
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:22px;font-weight:900;">→</div>
+
+      <!-- Step 4 -->
+      <div class="card" style="padding:20px 16px;display:flex;flex-direction:column;border-top:4px solid #f59e0b;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span class="pill amber" style="font-size:11px;">4 · SERVER</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18"/></svg>
+        </div>
+        <h3 style="font-size:19px;font-weight:800;margin-bottom:10px;line-height:1.25;">Tavily returns web data</h3>
+        <div style="margin-top:auto;background:#0a1220;border:1px solid rgba(245,158,11,0.28);border-radius:10px;padding:10px;font-size:12px;color:#fde68a;font-family:var(--font-mono);line-height:1.4;">
+          [{ title, url,<br/>&nbsp;&nbsp;snippet } …]
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:22px;font-weight:900;">→</div>
+
+      <!-- Step 5 -->
+      <div class="card teal" style="padding:20px 16px;display:flex;flex-direction:column;border-top:4px solid #2dd4bf;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span class="pill teal" style="font-size:11px;">5 · ANSWER</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h3 style="font-size:19px;font-weight:800;margin-bottom:10px;line-height:1.25;">Model writes final reply</h3>
+        <div style="margin-top:auto;background:#0a1220;border:1px solid rgba(45,212,191,0.4);border-radius:10px;padding:10px;font-size:13px;color:#f8fafc;line-height:1.4;">
+          Up-to-date summary + <strong>web links</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom timeline strip showing tool-call transparency -->
+    <div style="background:rgba(13,22,38,0.88);border:1px solid var(--border-subtle);border-radius:14px;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:16px;color:#e2e8f0;">🔍 In <strong>Demo 2</strong>, open the <strong>tool-call box</strong> to inspect every single one of these steps live!</span>
+      <span class="mono" style="font-size:13px;color:#2dd4bf;">Status: 200 OK · Live Web</span>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Part 03 · MCP</span>
+    <span class="pg">19 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 20 — DEMO 2: MCP CHAT APP
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>03 · MCP · LIVE DEMO 2</div>
+  <h2 class="slide-title sm">Try it yourself: our MCP chat app</h2>
+
+  <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:36px;flex:1;align-items:center;padding-bottom:8px;">
+    <div class="flex-col gap-14">
+      <div class="step-row">
+        <div class="step-num">1</div>
+        <div class="step-name">Check the server</div>
+        <div class="step-desc">See the connected MCP server and its available tools.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">2</div>
+        <div class="step-name">Turn tools on</div>
+        <div class="step-desc">Give the app permission to invoke MCP tools.</div>
+      </div>
+      <div class="step-row" style="border-color:rgba(245,158,11,0.45);background:linear-gradient(90deg,rgba(245,158,11,0.12),rgba(20,33,54,0.9));">
+        <div class="step-num">3</div>
+        <div class="step-name">Ask a live question</div>
+        <div class="step-desc">Ask about today’s news or anything after the cutoff date.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">4</div>
+        <div class="step-name">Open the tool call</div>
+        <div class="step-desc">Inspect the exact search query and live results returned.</div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <span class="pill slate">Next.js</span>
+        <span class="pill amber">Tavily hosted MCP server</span>
+        <span class="pill teal">Google Gemini</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;align-items:center;">
+      <div class="qr-card">
+        <div class="qr-label" style="color:#b45309;display:inline-flex;align-items:center;gap:6px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          Scan on your phone
+        </div>
+        <svg class="qr-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><rect width="33" height="33" fill="#ffffff"/><path fill="none" stroke="#0B1526" stroke-width="1.02" d="M2 2.5 L9 2.5 M10 2.5 L11 2.5 M13 2.5 L14 2.5 M15 2.5 L18 2.5 M20 2.5 L23 2.5 M24 2.5 L31 2.5 M2 3.5 L3 3.5 M8 3.5 L9 3.5 M16 3.5 L17 3.5 M18 3.5 L21 3.5 M24 3.5 L25 3.5 M30 3.5 L31 3.5 M2 4.5 L3 4.5 M4 4.5 L7 4.5 M8 4.5 L9 4.5 M11 4.5 L16 4.5 M17 4.5 L18 4.5 M21 4.5 L23 4.5 M24 4.5 L25 4.5 M26 4.5 L29 4.5 M30 4.5 L31 4.5 M2 5.5 L3 5.5 M4 5.5 L7 5.5 M8 5.5 L9 5.5 M13 5.5 L16 5.5 M17 5.5 L18 5.5 M19 5.5 L20 5.5 M21 5.5 L22 5.5 M24 5.5 L25 5.5 M26 5.5 L29 5.5 M30 5.5 L31 5.5 M2 6.5 L3 6.5 M4 6.5 L7 6.5 M8 6.5 L9 6.5 M10 6.5 L11 6.5 M12 6.5 L15 6.5 M17 6.5 L19 6.5 M20 6.5 L23 6.5 M24 6.5 L25 6.5 M26 6.5 L29 6.5 M30 6.5 L31 6.5 M2 7.5 L3 7.5 M8 7.5 L9 7.5 M10 7.5 L15 7.5 M16 7.5 L19 7.5 M20 7.5 L21 7.5 M24 7.5 L25 7.5 M30 7.5 L31 7.5 M2 8.5 L9 8.5 M10 8.5 L11 8.5 M12 8.5 L13 8.5 M14 8.5 L15 8.5 M16 8.5 L17 8.5 M18 8.5 L19 8.5 M20 8.5 L21 8.5 M22 8.5 L23 8.5 M24 8.5 L31 8.5 M13 9.5 L16 9.5 M21 9.5 L23 9.5 M3 10.5 L10 10.5 M11 10.5 L14 10.5 M17 10.5 L20 10.5 M25 10.5 L27 10.5 M30 10.5 L31 10.5 M2 11.5 L3 11.5 M5 11.5 L6 11.5 M9 11.5 L13 11.5 M15 11.5 L18 11.5 M21 11.5 L22 11.5 M24 11.5 L29 11.5 M30 11.5 L31 11.5 M5 12.5 L6 12.5 M7 12.5 L12 12.5 M13 12.5 L16 12.5 M18 12.5 L21 12.5 M23 12.5 L28 12.5 M9 13.5 L13 13.5 M16 13.5 L17 13.5 M18 13.5 L19 13.5 M22 13.5 L28 13.5 M29 13.5 L30 13.5 M2 14.5 L4 14.5 M6 14.5 L7 14.5 M8 14.5 L11 14.5 M12 14.5 L15 14.5 M19 14.5 L20 14.5 M21 14.5 L24 14.5 M25 14.5 L26 14.5 M28 14.5 L31 14.5 M4 15.5 L8 15.5 M9 15.5 L12 15.5 M13 15.5 L14 15.5 M16 15.5 L19 15.5 M20 15.5 L25 15.5 M26 15.5 L28 15.5 M29 15.5 L31 15.5 M5 16.5 L7 16.5 M8 16.5 L9 16.5 M10 16.5 L11 16.5 M12 16.5 L13 16.5 M14 16.5 L15 16.5 M17 16.5 L19 16.5 M20 16.5 L21 16.5 M22 16.5 L24 16.5 M25 16.5 L26 16.5 M2 17.5 L4 17.5 M7 17.5 L8 17.5 M10 17.5 L12 17.5 M13 17.5 L15 17.5 M17 17.5 L18 17.5 M20 17.5 L21 17.5 M22 17.5 L25 17.5 M26 17.5 L28 17.5 M2 18.5 L5 18.5 M6 18.5 L7 18.5 M8 18.5 L9 18.5 M10 18.5 L13 18.5 M19 18.5 L20 18.5 M21 18.5 L22 18.5 M27 18.5 L29 18.5 M2 19.5 L3 19.5 M5 19.5 L7 19.5 M9 19.5 L10 19.5 M11 19.5 L12 19.5 M13 19.5 L14 19.5 M15 19.5 L16 19.5 M17 19.5 L18 19.5 M19 19.5 L20 19.5 M21 19.5 L31 19.5 M2 20.5 L3 20.5 M4 20.5 L6 20.5 M8 20.5 L9 20.5 M10 20.5 L14 20.5 M15 20.5 L18 20.5 M20 20.5 L21 20.5 M22 20.5 L23 20.5 M24 20.5 L25 20.5 M27 20.5 L29 20.5 M2 21.5 L3 21.5 M6 21.5 L8 21.5 M11 21.5 L12 21.5 M13 21.5 L16 21.5 M17 21.5 L18 21.5 M20 21.5 L21 21.5 M22 21.5 L23 21.5 M24 21.5 L27 21.5 M30 21.5 L31 21.5 M2 22.5 L3 22.5 M4 22.5 L5 22.5 M6 22.5 L7 22.5 M8 22.5 L11 22.5 M15 22.5 L18 22.5 M19 22.5 L20 22.5 M22 22.5 L27 22.5 M28 22.5 L29 22.5 M30 22.5 L31 22.5 M10 23.5 L11 23.5 M12 23.5 L16 23.5 M18 23.5 L19 23.5 M20 23.5 L21 23.5 M22 23.5 L23 23.5 M26 23.5 L28 23.5 M29 23.5 L31 23.5 M2 24.5 L9 24.5 M10 24.5 L11 24.5 M15 24.5 L16 24.5 M17 24.5 L18 24.5 M20 24.5 L23 24.5 M24 24.5 L25 24.5 M26 24.5 L27 24.5 M2 25.5 L3 25.5 M8 25.5 L9 25.5 M10 25.5 L14 25.5 M16 25.5 L19 25.5 M20 25.5 L23 25.5 M26 25.5 L28 25.5 M29 25.5 L30 25.5 M2 26.5 L3 26.5 M4 26.5 L7 26.5 M8 26.5 L9 26.5 M10 26.5 L13 26.5 M14 26.5 L15 26.5 M16 26.5 L18 26.5 M19 26.5 L21 26.5 M22 26.5 L29 26.5 M2 27.5 L3 27.5 M4 27.5 L7 27.5 M8 27.5 L9 27.5 M10 27.5 L11 27.5 M12 27.5 L13 27.5 M16 27.5 L18 27.5 M20 27.5 L24 27.5 M25 27.5 L26 27.5 M27 27.5 L29 27.5 M2 28.5 L3 28.5 M4 28.5 L7 28.5 M8 28.5 L9 28.5 M10 28.5 L11 28.5 M12 28.5 L13 28.5 M14 28.5 L19 28.5 M20 28.5 L27 28.5 M28 28.5 L30 28.5 M2 29.5 L3 29.5 M8 29.5 L9 29.5 M10 29.5 L11 29.5 M12 29.5 L13 29.5 M16 29.5 L17 29.5 M18 29.5 L19 29.5 M22 29.5 L24 29.5 M26 29.5 L28 29.5 M29 29.5 L30 29.5 M2 30.5 L9 30.5 M11 30.5 L12 30.5 M13 30.5 L14 30.5 M18 30.5 L20 30.5 M21 30.5 L22 30.5 M24 30.5 L25 30.5 M26 30.5 L29 30.5"/></svg>
+        <a href="https://mvcchatdemo.vercel.app" target="_blank" class="qr-url" style="text-decoration:none;">mvcchatdemo.vercel.app ↗</a>
+        <div style="font-size:11.5px;color:#64748b;font-weight:600;">On phone? Tap the URL above!</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>Part 03 · MCP Demo</span>
+    <span class="pg">20 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 21 — BIG PICTURE SYNTHESIS (BONUS!)
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker teal"><span class="dot"></span>PUTTING IT ALL TOGETHER</div>
+  <h2 class="slide-title sm">LLM vs RAG vs MCP — when to use what?</h2>
+
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:22px;flex:1;">
+    <!-- Plain LLM -->
+    <div class="card" style="display:flex;flex-direction:column;border-top:4px solid #38bdf8;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+        <div class="icon-box" style="background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.34);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </div>
+        <div>
+          <div style="font-size:24px;font-weight:800;">Plain LLM</div>
+          <div style="font-size:13px;color:#7dd3fc;font-weight:700;">The Brain</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:16px;color:var(--text-body);flex:1;">
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Source:</strong> Training memory only</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Freshness:</strong> Static (up to cutoff)</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Analogy:</strong> Closed-book exam</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;flex:1;"><strong style="color:#7dd3fc;">Use for:</strong> Writing, explaining, brainstorming, coding logic</div>
+      </div>
+    </div>
+
+    <!-- RAG -->
+    <div class="card teal" style="display:flex;flex-direction:column;border-top:4px solid #2dd4bf;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+        <div class="icon-box teal">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <div>
+          <div style="font-size:24px;font-weight:800;">RAG</div>
+          <div style="font-size:13px;color:#5eead4;font-weight:700;">Your Private Library</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:16px;color:var(--text-body);flex:1;">
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Source:</strong> Your PDFs, notes &amp; docs</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Freshness:</strong> Current as your latest upload</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Analogy:</strong> Open-book exam</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;flex:1;"><strong style="color:#5eead4;">Use for:</strong> College rules, syllabus Q&amp;A, company handbooks</div>
+      </div>
+    </div>
+
+    <!-- MCP -->
+    <div class="card amber" style="display:flex;flex-direction:column;border-top:4px solid #f59e0b;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+        <div class="icon-box amber">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-5M9 8V2M15 8V2M18 8v4a6 6 0 0 1-12 0V8z"/></svg>
+        </div>
+        <div>
+          <div style="font-size:24px;font-weight:800;">MCP</div>
+          <div style="font-size:13px;color:#fde68a;font-weight:700;">Your Universal Toolkit</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:16px;color:var(--text-body);flex:1;">
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Source:</strong> Live web, APIs, DBs &amp; apps</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Freshness:</strong> Real-time, right this second</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;"><strong style="color:#fff;">Analogy:</strong> USB-C plug for AI tools</div>
+        <div style="background:#0a1220;border-radius:10px;padding:11px 14px;flex:1;"><strong style="color:#fbbf24;">Use for:</strong> Web search, calendars, GitHub, live actions</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Equation Banner -->
+  <div style="background:linear-gradient(90deg,rgba(56,189,248,0.12),rgba(45,212,191,0.16),rgba(245,158,11,0.14));border:1.5px solid rgba(148,163,184,0.28);border-radius:18px;padding:18px 28px;display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:26px;font-size:22px;font-weight:800;">
+    <span style="color:#fff;">Smart AI App</span>
+    <span style="color:#94a3b8;">=</span>
+    <span style="color:#7dd3fc;">LLM <span style="font-size:15px;font-weight:600;opacity:0.85;">(Reasoning)</span></span>
+    <span style="color:#94a3b8;">+</span>
+    <span style="color:#5eead4;">RAG <span style="font-size:15px;font-weight:600;opacity:0.85;">(Your Docs)</span></span>
+    <span style="color:#94a3b8;">+</span>
+    <span style="color:#fbbf24;">MCP <span style="font-size:15px;font-weight:600;opacity:0.85;">(Live Tools)</span></span>
+  </div>
+
+  <div class="slide-footer">
+    <span>Connecting Parts 01, 02 &amp; 03</span>
+    <span class="pg">21 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 22 — PART 04 DIVIDER
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide divider">
+  <div class="divider-grid">
+    <div>
+      <div class="divider-part">PART 04 · 10 MIN</div>
+      <h2 class="divider-title" style="font-size:54px;">Vibe coding with<br/>Google<br/>Antigravity</h2>
+      <p class="divider-sub">Describe what you want in plain words. An AI agent writes the code and runs it. <strong style="color:#fff;">You review and test the result.</strong></p>
+    </div>
+    <div class="divider-art">
+      <img src="assets-opt/part4-vibecode.jpg" alt="Prompt card transforming via golden sparkles into floating app UI windows and a shield badge" style="width:100%;height:auto;" />
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Part 04 · Vibe Coding</span>
+    <span class="pg">22 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 23 — VIBE CODING: FAST, BUT YOU OWN IT
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>04 · VIBE CODING · MINDSET</div>
+  <h2 class="slide-title sm">Vibe coding: fast, but you own it</h2>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;flex:1;align-items:stretch;margin-bottom:18px;">
+    <!-- Good for -->
+    <div class="card teal" style="display:flex;flex-direction:column;gap:16px;padding:28px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:28px;font-weight:800;color:#5eead4;">Good for</h3>
+        <span class="pill teal">🚀 SUPERPOWERS</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;background:#0a1220;padding:16px 18px;border-radius:14px;border:1px solid rgba(45,212,191,0.22);">
+        <span style="color:#2dd4bf;font-size:22px;font-weight:900;">✓</span>
+        <div>
+          <div style="font-size:19px;font-weight:700;">Quick prototypes and demos</div>
+          <div style="font-size:14px;color:#94a3b8;">Go from blank folder to clickable app fast</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;background:#0a1220;padding:16px 18px;border-radius:14px;border:1px solid rgba(45,212,191,0.22);">
+        <span style="color:#2dd4bf;font-size:22px;font-weight:900;">✓</span>
+        <div>
+          <div style="font-size:19px;font-weight:700;">Learning by seeing working code</div>
+          <div style="font-size:14px;color:#94a3b8;">Read how files, APIs &amp; UI fit together</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;background:#0a1220;padding:16px 18px;border-radius:14px;border:1px solid rgba(45,212,191,0.22);">
+        <span style="color:#2dd4bf;font-size:22px;font-weight:900;">✓</span>
+        <div>
+          <div style="font-size:19px;font-weight:700;">Testing an idea in an afternoon</div>
+          <div style="font-size:14px;color:#94a3b8;">Validate hackathon concepts right away</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- You still own -->
+    <div class="card amber" style="display:flex;flex-direction:column;gap:16px;padding:28px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:28px;font-weight:800;color:#fbbf24;">You still own</h3>
+        <span class="pill amber">🛡️ RESPONSIBILITY</span>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;background:#0a1220;padding:16px 18px;border-radius:14px;border:1px solid rgba(245,158,11,0.26);">
+        <span style="color:#fbbf24;font-size:22px;font-weight:900;">!</span>
+        <div>
+          <div style="font-size:19px;font-weight:700;">Reading and testing the code</div>
+          <div style="font-size:14px;color:#94a3b8;">Test normal inputs AND edge/wrong inputs</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;background:#0a1220;padding:16px 18px;border-radius:14px;border:1px solid rgba(245,158,11,0.26);">
+        <span style="color:#fbbf24;font-size:22px;font-weight:900;">🔑</span>
+        <div style="flex:1;">
+          <div style="font-size:19px;font-weight:700;">Keeping API keys out of the code</div>
+          <div class="mono" style="font-size:12px;margin-top:4px;display:flex;gap:10px;">
+            <span style="color:#fda4af;">✗ key="AIza..."</span>
+            <span style="color:#5eead4;">✓ process.env.API_KEY</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:14px;background:#0a1220;padding:16px 18px;border-radius:14px;border:1px solid rgba(245,158,11,0.26);">
+        <span style="color:#fbbf24;font-size:22px;font-weight:900;">✓</span>
+        <div>
+          <div style="font-size:19px;font-weight:700;">Deciding what goes live</div>
+          <div style="font-size:14px;color:#94a3b8;">Security, privacy &amp; deployment are your call</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Golden rule banner -->
+  <div style="background:linear-gradient(90deg,rgba(245,158,11,0.16),rgba(20,33,54,0.95));border:2px solid rgba(245,158,11,0.5);border-radius:16px;padding:16px 26px;margin-bottom:26px;display:flex;align-items:center;justify-content:center;gap:14px;">
+    <span style="font-size:22px;">📜</span>
+    <span style="font-size:21px;font-weight:800;color:#fef3c7;">Rule: if you cannot explain a line of code, do not ship it.</span>
+  </div>
+
+  <div class="slide-footer">
+    <span>Part 04 · Vibe Coding</span>
+    <span class="pg">23 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 24 — LIVE DEMO: BUILD A SMALL APP
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>04 · LIVE DEMO · GOOGLE ANTIGRAVITY</div>
+  <h2 class="slide-title sm">Live demo: build a small app</h2>
+
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px;padding-bottom:10px;">
+    <div style="display:grid;grid-template-columns:1fr 32px 1fr 32px 1fr 32px 1fr;align-items:stretch;">
+      <!-- 1 Describe -->
+      <div class="card" style="padding:24px 20px;display:flex;flex-direction:column;border-top:4px solid #38bdf8;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <span style="font-size:42px;font-weight:900;color:#7dd3fc;line-height:1;">1</span>
+          <div class="icon-box" style="background:rgba(56,189,248,0.14);color:#7dd3fc;border:1px solid rgba(56,189,248,0.3);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+        </div>
+        <h3 style="font-size:23px;font-weight:800;margin-bottom:10px;">Describe</h3>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.45;flex:1;">Write one clear paragraph: what the app does and who will use it.</p>
+        <div style="margin-top:16px;padding:10px 12px;border-radius:10px;background:#0a1220;font-size:12px;color:#7dd3fc;font-family:var(--font-mono);">"Build a study timer…"</div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:28px;font-weight:900;">→</div>
+
+      <!-- 2 Review plan -->
+      <div class="card amber" style="padding:24px 20px;display:flex;flex-direction:column;border-top:4px solid #f59e0b;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <span style="font-size:42px;font-weight:900;color:#fbbf24;line-height:1;">2</span>
+          <div class="icon-box amber">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </div>
+        </div>
+        <h3 style="font-size:23px;font-weight:800;margin-bottom:10px;">Review plan</h3>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.45;flex:1;">Check what the AI agent intends to create <em>before</em> it touches files.</p>
+        <div style="margin-top:16px;padding:10px 12px;border-radius:10px;background:#0a1220;font-size:12px;color:#fde68a;font-family:var(--font-mono);">Human approval gate ✓</div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:28px;font-weight:900;">→</div>
+
+      <!-- 3 Watch build -->
+      <div class="card teal" style="padding:24px 20px;display:flex;flex-direction:column;border-top:4px solid #2dd4bf;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <span style="font-size:42px;font-weight:900;color:#2dd4bf;line-height:1;">3</span>
+          <div class="icon-box teal">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </div>
+        </div>
+        <h3 style="font-size:23px;font-weight:800;margin-bottom:10px;">Watch it build</h3>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.45;flex:1;">See files appear, packages install, and the working app launch live.</p>
+        <div style="margin-top:16px;padding:10px 12px;border-radius:10px;background:#0a1220;font-size:12px;color:#5eead4;font-family:var(--font-mono);">app.py · running :3000</div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;color:#fbbf24;font-size:28px;font-weight:900;">→</div>
+
+      <!-- 4 Test it -->
+      <div class="card" style="padding:24px 20px;display:flex;flex-direction:column;border-top:4px solid #a78bfa;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <span style="font-size:42px;font-weight:900;color:#c4b5fd;line-height:1;">4</span>
+          <div class="icon-box" style="background:rgba(167,139,250,0.14);color:#c4b5fd;border:1px solid rgba(167,139,250,0.3);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+        </div>
+        <h3 style="font-size:23px;font-weight:800;margin-bottom:10px;">Test it</h3>
+        <p style="font-size:16px;color:var(--text-body);line-height:1.45;flex:1;">Try <strong>one normal input</strong> and <strong>one wrong input</strong> to catch edge bugs.</p>
+        <div style="margin-top:16px;padding:10px 12px;border-radius:10px;background:#0a1220;font-size:12px;font-family:var(--font-mono);">
+          <span style="color:#5eead4;">✓ valid</span> · <span style="color:#fda4af;">⚠ bad</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Iterate loop ribbon -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(13,22,38,0.8);border:1px dashed rgba(148,163,184,0.32);border-radius:14px;padding:12px 22px;">
+      <span style="font-size:15px;color:#cbd5e1;">↻ Found something to tweak? Describe the small change → review → test again!</span>
+    </div>
+  </div>
+
+  <div class="footnote">Demo tool: Google Antigravity. Features change, so check the current version before the session.</div>
+  <div class="slide-footer">
+    <span>Part 04 · Vibe Coding</span>
+    <span class="pg">24 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 25 — OTHER TOOLS YOU CAN TRY
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="slide-accent"></div>
+  <div class="kicker"><span class="dot"></span>04 · VIBE CODING · TOOL ECOSYSTEM</div>
+  <h2 class="slide-title sm">Other tools you can try</h2>
+
+  <!-- Spectrum arrow -->
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+    <span class="pill teal">ZERO SETUP</span>
+    <div style="flex:1;height:4px;background:linear-gradient(90deg,#2dd4bf,#38bdf8,#a78bfa,#f59e0b);border-radius:99px;"></div>
+    <span class="pill amber">FULL PROJECT CONTROL</span>
+  </div>
+
+  <!-- 5-Card Grid -->
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:15px;flex:1;align-items:stretch;padding-bottom:8px;">
+    <div class="card" style="display:flex;flex-direction:column;padding:20px 18px;border-top:4px solid #2dd4bf;">
+      <div class="icon-box teal" style="margin-bottom:14px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18"/></svg>
+      </div>
+      <span class="pill teal" style="align-self:flex-start;font-size:11px;margin-bottom:10px;">Browser</span>
+      <h3 style="font-size:19.5px;font-weight:800;margin-bottom:10px;white-space:nowrap;"><a href="https://aistudio.google.com" target="_blank" class="url-link">Google AI Studio ↗</a></h3>
+      <p style="font-size:15px;color:var(--text-body);line-height:1.45;flex:1;">Browser tool for Gemini models &amp; prompts.</p>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:13px;color:#5eead4;">
+        <strong>Good for:</strong> Trying ideas without setup
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;padding:20px 18px;border-top:4px solid #38bdf8;">
+      <div class="icon-box" style="margin-bottom:14px;background:rgba(56,189,248,0.14);color:#7dd3fc;border:1px solid rgba(56,189,248,0.3);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <span class="pill slate" style="align-self:flex-start;font-size:11px;margin-bottom:10px;color:#7dd3fc;">Web Builder</span>
+      <h3 style="font-size:21px;font-weight:800;margin-bottom:10px;"><a href="https://bolt.new" target="_blank" class="url-link">Bolt ↗</a></h3>
+      <p style="font-size:15px;color:var(--text-body);line-height:1.45;flex:1;">Builds full web apps directly from a prompt.</p>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:13px;color:#7dd3fc;">
+        <strong>Good for:</strong> Quick website or prototype
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;padding:20px 18px;border-top:4px solid #818cf8;">
+      <div class="icon-box" style="margin-bottom:14px;background:rgba(129,140,248,0.15);color:#a5b4fc;border:1px solid rgba(129,140,248,0.32);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10l3 2-3 2M13 14h3"/></svg>
+      </div>
+      <span class="pill slate" style="align-self:flex-start;font-size:11px;margin-bottom:10px;color:#a5b4fc;">IDE Assistant</span>
+      <h3 style="font-size:21px;font-weight:800;margin-bottom:10px;"><a href="https://github.com/features/copilot" target="_blank" class="url-link">GitHub Copilot ↗</a></h3>
+      <p style="font-size:15px;color:var(--text-body);line-height:1.45;flex:1;">Inline assistant inside VS Code &amp; editors.</p>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:13px;color:#a5b4fc;">
+        <strong>Good for:</strong> Suggestions while you code
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;padding:20px 18px;border-top:4px solid #a78bfa;">
+      <div class="icon-box" style="margin-bottom:14px;background:rgba(167,139,250,0.15);color:#c4b5fd;border:1px solid rgba(167,139,250,0.32);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </div>
+      <span class="pill slate" style="align-self:flex-start;font-size:11px;margin-bottom:10px;color:#c4b5fd;">AI Editor</span>
+      <h3 style="font-size:21px;font-weight:800;margin-bottom:10px;"><a href="https://cursor.com" target="_blank" class="url-link">Cursor ↗</a></h3>
+      <p style="font-size:15px;color:var(--text-body);line-height:1.45;flex:1;">AI-native code editor with chat &amp; multi-file edits.</p>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:13px;color:#c4b5fd;">
+        <strong>Good for:</strong> Everyday coding with AI
+      </div>
+    </div>
+
+    <div class="card amber" style="display:flex;flex-direction:column;padding:20px 18px;border-top:4px solid #f59e0b;">
+      <div class="icon-box amber" style="margin-bottom:14px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      </div>
+      <span class="pill amber" style="align-self:flex-start;font-size:11px;margin-bottom:10px;">Terminal Agent</span>
+      <h3 style="font-size:21px;font-weight:800;margin-bottom:10px;"><a href="https://docs.anthropic.com/en/docs/claude-code" target="_blank" class="url-link">Claude Code ↗</a></h3>
+      <p style="font-size:15px;color:var(--text-body);line-height:1.45;flex:1;">Coding agent working directly in your terminal.</p>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:13px;color:#fbbf24;">
+        <strong>Good for:</strong> Working inside a full project
+      </div>
+    </div>
+  </div>
+
+  <div class="footnote">Tools change often — check each tool’s current features, student plans, and pricing before choosing one.</div>
+  <div class="slide-footer">
+    <span>Part 04 · Vibe Coding</span>
+    <span class="pg">25 / 27</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 26 — RECAP & QUESTIONS (WARM CREAM FINALE)
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide cream">
+  <div class="slide-accent"></div>
+  <div class="kicker" style="color:#0f766e;"><span class="dot"></span>SESSION RECAP · Q&amp;A</div>
+
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px;">
+    <h2 class="slide-title" style="color:#0f1b2e;margin-bottom:0;font-size:50px;">Recap and questions</h2>
+    <div style="background:#0f1b2e;color:#f8fafc;padding:10px 20px;border-radius:999px;font-size:16px;font-weight:700;">
+      💬 Questions? Let’s discuss!
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px;flex:1;justify-content:center;padding-bottom:22px;">
+    <div style="display:grid;grid-template-columns:56px 170px 1fr;align-items:center;gap:18px;background:#ffffff;border:1px solid rgba(15,27,46,0.10);border-left:5px solid #0284c7;border-radius:16px;padding:18px 24px;box-shadow:0 8px 22px rgba(15,27,46,0.06);">
+      <div style="width:44px;height:44px;border-radius:12px;background:#e0f2fe;color:#0284c7;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;">1</div>
+      <div style="font-size:24px;font-weight:800;color:#0f1b2e;">LLM</div>
+      <div style="font-size:20px;color:#334155;line-height:1.35;">Predicts the next word. It knows only its training and cannot see your files.</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:56px 170px 1fr;align-items:center;gap:18px;background:#ffffff;border:1px solid rgba(15,27,46,0.10);border-left:5px solid #0d9488;border-radius:16px;padding:18px 24px;box-shadow:0 8px 22px rgba(15,27,46,0.06);">
+      <div style="width:44px;height:44px;border-radius:12px;background:#ccfbf1;color:#0f766e;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;">2</div>
+      <div style="font-size:24px;font-weight:800;color:#0f1b2e;">RAG</div>
+      <div style="font-size:20px;color:#334155;line-height:1.35;">Finds the right parts of your documents first and gives them to the model.</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:56px 170px 1fr;align-items:center;gap:18px;background:#ffffff;border:1px solid rgba(15,27,46,0.10);border-left:5px solid #d97706;border-radius:16px;padding:18px 24px;box-shadow:0 8px 22px rgba(15,27,46,0.06);">
+      <div style="width:44px;height:44px;border-radius:12px;background:#fef3c7;color:#b45309;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;">3</div>
+      <div style="font-size:24px;font-weight:800;color:#0f1b2e;">MCP</div>
+      <div style="font-size:20px;color:#334155;line-height:1.35;">Gives the model one standard USB-C way to use tools and live data.</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:56px 170px 1fr;align-items:center;gap:18px;background:#ffffff;border:1px solid rgba(15,27,46,0.10);border-left:5px solid #7c3aed;border-radius:16px;padding:18px 24px;box-shadow:0 8px 22px rgba(15,27,46,0.06);">
+      <div style="width:44px;height:44px;border-radius:12px;background:#ede9fe;color:#6d28d9;font-size:22px;font-weight:900;display:flex;align-items:center;justify-content:center;">4</div>
+      <div style="font-size:24px;font-weight:800;color:#0f1b2e;">Vibe coding</div>
+      <div style="font-size:20px;color:#334155;line-height:1.35;">Builds quickly. You still read, test, secure, and own the result.</div>
+    </div>
+
+    <!-- Try both demos pill bar -->
+    <div style="display:flex;align-items:center;justify-content:space-between;background:#0f1b2e;color:#f8fafc;border-radius:14px;padding:14px 24px;margin-top:6px;">
+      <span style="font-size:15px;font-weight:700;color:#94a3b8;">TRY BOTH LIVE DEMOS:</span>
+      <a href="https://mvcragdemo.vercel.app" target="_blank" class="mono url-link" style="font-size:15px;color:#5eead4;font-weight:700;">mvcragdemo.vercel.app ↗</a>
+      <span style="color:#475569;">|</span>
+      <a href="https://mvcchatdemo.vercel.app" target="_blank" class="mono url-link" style="font-size:15px;color:#fbbf24;font-weight:700;text-decoration-color:rgba(251,191,36,0.5);">mvcchatdemo.vercel.app ↗</a>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="mono" style="font-size:13px;color:#334155;font-weight:600;"><a href="mailto:mohanavamsi.chidipilli@gmail.com" class="clean-link">mohanavamsi.chidipilli@gmail.com</a> · <a href="https://www.linkedin.com/in/mohanavamsichidipilli" target="_blank" class="clean-link">linkedin.com/in/mohanavamsichidipilli</a> · <a href="https://www.itvizag.com" target="_blank" class="clean-link">itvizag.com</a></span>
+    <span class="pg">26 / 27</span>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     SLIDE 27 — STUDENT CHEAT SHEET & TRY-IT-YOURSELF HANDOUT
+     ══════════════════════════════════════════════════════════ -->
+<section class="slide cream">
+  <div class="slide-accent"></div>
+  <div class="kicker" style="color:#0f766e;"><span class="dot"></span>TAKE-HOME HANDOUT · SAVE THIS PAGE</div>
+  <h2 class="slide-title" style="color:#0f1b2e;margin-bottom:18px;font-size:44px;">Student cheat sheet &amp; next steps</h2>
+
+  <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:22px;flex:1;padding-bottom:26px;align-items:stretch;">
+    <!-- Left: Compact 9-term Pocket Glossary -->
+    <div style="background:#ffffff;border:1px solid rgba(15,27,46,0.12);border-radius:20px;padding:20px 24px;box-shadow:0 8px 24px rgba(15,27,46,0.06);display:flex;flex-direction:column;">
+      <div style="font-size:13px;font-weight:800;letter-spacing:0.12em;color:#0f766e;margin-bottom:14px;">POCKET GLOSSARY (9 KEY TERMS)</div>
+      <div style="display:grid;grid-template-columns:1fr;gap:8px;flex:1;align-content:space-between;">
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#0f1b2e;">Token</strong><span style="color:#334155;">Small piece of a word (~4 chars) that an LLM reads, writes &amp; bills.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#0f1b2e;">Chunk</strong><span style="color:#334155;">Manageable slice of a long PDF (e.g., 800 chars with 150 overlap).</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#0f1b2e;">Embedding</strong><span style="color:#334155;">Number list representing meaning — similar text sits close together.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#0f1b2e;">Vector Store</strong><span style="color:#334155;">Database that searches embeddings fast to find closest matches.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#0f1b2e;">Hallucination</strong><span style="color:#334155;">When an LLM sounds confident while inventing a wrong fact.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#0f766e;">RAG</strong><span style="color:#334155;">Open-book AI: retrieve your doc chunks first, then generate a cited answer.</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#b45309;">MCP</strong><span style="color:#334155;">Open USB-C standard linking AI apps to tools &amp; live data (M + N links).</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;border-bottom:1px solid #f1f5f9;padding-bottom:7px;">
+          <strong style="color:#0f1b2e;">Host / Client / Svr</strong><span style="color:#334155;">Host app holds MCP Client → safely calls MCP Server (e.g., Tavily).</span>
+        </div>
+        <div style="display:grid;grid-template-columns:140px 1fr;gap:12px;font-size:14.5px;">
+          <strong style="color:#6d28d9;">.env / API Key</strong><span style="color:#334155;">Keep secrets in environment files — never commit keys into code!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Starter Prompts + Official Clickable Docs -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="background:#0f1b2e;color:#f8fafc;border-radius:18px;padding:18px 20px;">
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.12em;color:#fbbf24;margin-bottom:12px;">TRY THESE 3 PROMPTS LIVE</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;">
+          <div style="background:rgba(45,212,191,0.12);border-left:3px solid #2dd4bf;padding:9px 12px;border-radius:8px;">
+            <strong style="color:#5eead4;">Demo 1 (RAG):</strong> Ask the same attendance question <em>without</em> vs <em>with</em> RAG, then inspect the raw prompt!
+          </div>
+          <div style="background:rgba(245,158,11,0.12);border-left:3px solid #fbbf24;padding:9px 12px;border-radius:8px;">
+            <strong style="color:#fde68a;">Demo 2 (MCP):</strong> “What happened in AI news in India this week?” — then open the tool-call trace.
+          </div>
+          <div style="background:rgba(167,139,250,0.14);border-left:3px solid #c4b5fd;padding:9px 12px;border-radius:8px;">
+            <strong style="color:#ddd6fe;">Vibe Coding:</strong> “Build a study Pomodoro timer with dark mode &amp; session count. Show the plan first.”
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#ffffff;border:1px solid rgba(15,27,46,0.12);border-radius:18px;padding:18px 20px;box-shadow:0 8px 24px rgba(15,27,46,0.06);flex:1;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.12em;color:#0f766e;margin-bottom:2px;">CLICKABLE RESOURCES TO EXPLORE</div>
+        <a href="https://modelcontextprotocol.io/introduction" target="_blank" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#0f1b2e;text-decoration:none;font-size:14px;font-weight:700;">
+          <span>MCP Official Docs</span><span style="color:#0f766e;">modelcontextprotocol.io ↗</span>
+        </a>
+        <a href="https://aistudio.google.com" target="_blank" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#0f1b2e;text-decoration:none;font-size:14px;font-weight:700;">
+          <span>Google AI Studio</span><span style="color:#0f766e;">aistudio.google.com ↗</span>
+        </a>
+        <a href="https://ai.google.dev/gemini-api/docs" target="_blank" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#0f1b2e;text-decoration:none;font-size:14px;font-weight:700;">
+          <span>Gemini API Docs</span><span style="color:#0f766e;">ai.google.dev ↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span class="mono" style="font-size:13px;color:#334155;font-weight:600;">Miracle Software Systems · TalentAP · ITVizag · Keep building!</span>
+    <span class="pg">27 / 27</span>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<!-- Interactive Screen Player HUD -->
+<div class="hud">
+  <button id="prevBtn" title="Previous (←)">← Prev</button>
+  <span class="counter" id="counter">1 / 27</span>
+  <button id="nextBtn" title="Next (→ / Space)">Next →</button>
+  <button id="overviewBtn" title="Grid Overview (O)">Grid</button>
+  <button id="fsBtn" title="Fullscreen (F)">Full</button>
+</div>
+<div class="progress-bar" id="progressBar"></div>
+
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const deck = document.getElementById('deck');
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  let idx = 0;
+
+  function fitDeck() {
+    if (document.body.classList.contains('overview')) {
+      deck.style.transform = '';
+      return;
+    }
+    const sx = (window.innerWidth - 36) / 1280;
+    const sy = (window.innerHeight - 90) / 720;
+    const scale = Math.min(sx, sy, 1.35);
+    deck.style.transform = `scale(${scale})`;
+  }
+
+  function show(i) {
+    idx = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, n) => s.classList.toggle('active', n === idx));
+    counter.textContent = `${idx + 1} / ${slides.length}`;
+    progressBar.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    window.location.hash = `#${idx + 1}`;
+  }
+
+  function toggleOverview() {
+    document.body.classList.toggle('overview');
+    fitDeck();
+  }
+
+  document.getElementById('prevBtn').onclick = () => show(idx - 1);
+  document.getElementById('nextBtn').onclick = () => show(idx + 1);
+  document.getElementById('overviewBtn').onclick = toggleOverview;
+  document.getElementById('fsBtn').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+
+  slides.forEach((s, n) => {
+    s.addEventListener('click', () => {
+      if (document.body.classList.contains('overview')) {
+        document.body.classList.remove('overview');
+        fitDeck();
+        show(n);
+      }
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'o') toggleOverview();
+    else if (e.key.toLowerCase() === 'f') document.getElementById('fsBtn').click();
+    else if (e.key === 'Escape' && document.body.classList.contains('overview')) toggleOverview();
+  });
+
+  window.addEventListener('resize', fitDeck);
+  const hashNum = parseInt(window.location.hash.replace('#', ''), 10);
+  show(isNaN(hashNum) ? 0 : hashNum - 1);
+  fitDeck();
+})();
+</script>
+</body>
+</html>
